@@ -25,6 +25,14 @@ import (
 // delete its own file; session-start sweeps instead.
 const baselineTTL = 7 * 24 * time.Hour
 
+// hookDeadline bounds the one full analysis a hook runs. The plugin gives these
+// hooks 120 seconds, and a tree that cannot be analysed at all — a folder
+// holding every repository somebody has — spent all of them before the first
+// reply of every session started there, for nothing: a killed hook records no
+// baseline and says nothing. Giving up is the same silence sooner. Of 1065 real
+// session starts that did finish, all but nine took less than this.
+const hookDeadline = 30 * time.Second
+
 // hookInput is the subset of the Claude Code hook payload doppel reads.
 // Unknown fields are ignored, so the harness can add its own without breaking
 // this.
@@ -204,6 +212,12 @@ func runHookSessionStart(cmd *cobra.Command, args []string) error {
 	root := resolveRoot(in.Cwd)
 	sweepBaselines()
 
+	// HEAD is read before the analysis, never after. If the branch moves while
+	// the analysis runs, the baseline then names the older commit, the next
+	// Stop sees HEAD elsewhere and judges the move; naming the newer one would
+	// hide it, and file a tree under a commit it never sat on.
+	commit := gitHead(root)
+
 	// A baseline already here means SessionStart fired again on a resume or
 	// after compaction. Inherit its operating point rather than deriving a
 	// second one, so the digest describes the corpus the same way the origin
@@ -219,7 +233,7 @@ func runHookSessionStart(cmd *cobra.Command, args []string) error {
 			Root:      filepath.ToSlash(root),
 			CreatedAt: time.Now().UTC().Format(time.RFC3339),
 			Snapshot:  snap,
-			Head:      gitHead(root),
+			Head:      commit,
 		})
 	}
 
@@ -276,15 +290,22 @@ func runHookStop(cmd *cobra.Command, args []string) error {
 	if root == "" {
 		root = resolveRoot(in.Cwd)
 	}
-	head, ok := snapshotAt(root, &base.Snapshot.Params)
-	if !ok {
-		return emitNothing()
-	}
 
 	// The impact file is a report of where the session stands now, and the
 	// plugin's band reads it after every turn. Every silent exit below removes
 	// it, so a band can never keep describing a delta this turn no longer has.
 	deltaPath := deltaPathFor(path)
+
+	// No answer covers a branch that moved while the analysis ran. The baseline
+	// is left alone then: the next turn finds HEAD moved and judges it against
+	// a tree that is standing still.
+	head, commit, ok := snapshotAtHead(root, func() (snapshot.Snapshot, bool) {
+		return snapshotAt(root, &base.Snapshot.Params)
+	})
+	if !ok {
+		removeReports(deltaPath)
+		return emitNothing()
+	}
 
 	delta := snapshot.Diff(base.Snapshot, head)
 	if !delta.Comparable {
@@ -295,7 +316,7 @@ func runHookStop(cmd *cobra.Command, args []string) error {
 			Root:      base.Root,
 			CreatedAt: time.Now().UTC().Format(time.RFC3339),
 			Snapshot:  head,
-			Head:      gitHead(root),
+			Head:      commit,
 		})
 		removeReports(deltaPath)
 		return emitNothing()
@@ -305,7 +326,7 @@ func runHookStop(cmd *cobra.Command, args []string) error {
 	// fast-forward, a switch — so the origin no longer describes the tree the
 	// session started from, and every function that arrived with the move
 	// would read as this session's work. Re-baseline and stay quiet this turn.
-	if b, rebased := followHead(root, base, head); rebased {
+	if b, rebased := followHead(root, base, head, commit); rebased {
 		_ = writeJSONAtomic(path, b)
 		removeReports(deltaPath)
 		return emitNothing()
@@ -389,11 +410,13 @@ func runHookStop(cmd *cobra.Command, args []string) error {
 // re-baselining is the other direction — session work not yet reported before
 // the move is forgotten, which is the cheaper of the two errors.
 //
+// cur is the commit head was analysed at (snapshotAtHead), passed in rather
+// than read here: a HEAD read after the analysis may not be the one it saw.
+//
 // When rebased is false the returned baseline is base, with Head updated if
 // HEAD moved by the session's own commits (or was never recorded). Whenever git
 // cannot answer, base comes back unchanged.
-func followHead(root string, base baselineFile, head snapshot.Snapshot) (baselineFile, bool) {
-	cur := gitHead(root)
+func followHead(root string, base baselineFile, head snapshot.Snapshot, cur string) (baselineFile, bool) {
 	if cur == "" || cur == base.Head {
 		return base, false
 	}
@@ -526,12 +549,10 @@ func baselineParams(sessionID string) *snapshot.Params {
 // would supply them, and every pipeline stage still runs from source. Nothing
 // analytical is reused, and no stage is skipped except the derivation itself.
 //
-// A nil baseline means this run derives its own, which is right everywhere it
-// can happen: session start has no baseline yet and is the run whose thresholds
-// every later turn inherits, and user-prompt scopes a digest without diffing
-// anything, so it wants thresholds fitted to the corpus in front of it. The Stop
-// hook cannot reach it at all — a missing baseline returns before this point,
-// because there is nothing to compare against.
+// A nil baseline means this run derives its own, which happens in one place:
+// session start has no baseline yet and is the run whose thresholds every later
+// turn inherits. The Stop and user-prompt hooks cannot reach it at all — a
+// missing baseline returns before this point.
 func pinThresholds(p Params, pinned *snapshot.Params) Params {
 	if pinned == nil {
 		return p
@@ -545,17 +566,48 @@ func pinThresholds(p Params, pinned *snapshot.Params) Params {
 	return p
 }
 
+// snapshotAt analyses root as a hook does, giving up after hookDeadline.
 func snapshotAt(root string, pinned *snapshot.Params) (snapshot.Snapshot, bool) {
-	p, err := hookParams(root)
-	if err != nil {
-		return snapshot.Snapshot{}, false
+	return within(hookDeadline, func() (snapshot.Snapshot, bool) {
+		p, err := hookParams(root)
+		if err != nil {
+			return snapshot.Snapshot{}, false
+		}
+		p = pinThresholds(p, pinned)
+		res, err := analyze(root, p, io.Discard)
+		if err != nil || len(res.Units) == 0 {
+			return snapshot.Snapshot{}, false
+		}
+		return snapshotOf(res, res.Pairs), true
+	})
+}
+
+// within runs fn and reports false when it took longer than d or panicked. On
+// expiry the goroutine is abandoned rather than cancelled: the pipeline has no
+// cancellation, and the process exits as soon as the hook returns, which is the
+// cancellation.
+func within[T any](d time.Duration, fn func() (T, bool)) (T, bool) {
+	type result struct {
+		v  T
+		ok bool
 	}
-	p = pinThresholds(p, pinned)
-	res, err := analyze(root, p, io.Discard)
-	if err != nil || len(res.Units) == 0 {
-		return snapshot.Snapshot{}, false
+	done := make(chan result, 1)
+	go func() {
+		defer func() {
+			if recover() != nil {
+				done <- result{}
+			}
+		}()
+		v, ok := fn()
+		done <- result{v, ok}
+	}()
+	select {
+	case r := <-done:
+		return r.v, r.ok
+	case <-time.After(d):
+		var zero T
+		return zero, false
 	}
-	return snapshotOf(res, res.Pairs), true
 }
 
 func readHookInput(r io.Reader) (hookInput, error) {
@@ -585,7 +637,14 @@ func runHookUserPrompt(cmd *cobra.Command, args []string) error {
 		return emitNothing()
 	}
 
-	snap, ok := snapshotAt(resolveRoot(in.Cwd), baselineParams(in.SessionID))
+	// No baseline means session-start did not finish, and on a tree it could not
+	// analyse in time neither can this: every prompt naming a path would wait
+	// out the same deadline for nothing.
+	pinned := baselineParams(in.SessionID)
+	if pinned == nil {
+		return emitNothing()
+	}
+	snap, ok := snapshotAt(resolveRoot(in.Cwd), pinned)
 	if !ok {
 		return emitNothing()
 	}

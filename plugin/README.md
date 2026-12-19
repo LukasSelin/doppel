@@ -110,7 +110,8 @@ doppel: internal/billing (41 functions): 2 merge-worthy pairs within the package
 A bare word is never a mention, because package names are ordinary words (`git`, `main`). Text
 the harness delivers rather than you typing it — a background task finishing, another session's
 message, a system reminder — is skipped too. A message with no path in it costs nothing: the hook
-ends before any analysis. One with a path runs a full analysis, the same cost as the Stop hook.
+ends before any analysis. One with a path runs a full analysis, the same cost as the Stop hook, and
+needs the session-start baseline.
 
 ### PreToolUse (Edit|Write)
 
@@ -302,6 +303,10 @@ of one per edit. Candidate retrieval is sub-quadratic — inverted
 indexes with a bounded top-K per function, not an all-pairs scan — and nothing blocks. On a few
 hundred functions this is well under a second; a few thousand still lands in a couple of seconds.
 The Stop hook runs on every turn, so on a very large repository it is the first thing to feel.
+
+Each of those analyses has 30 seconds. A tree that needs longer at session start — tens of thousands
+of functions, or a folder that holds many repositories — gets no baseline, and every hook then
+stays silent for that session. Opening the session inside one repository is the fix for the second.
 
 If it becomes noticeable, **`channel-k` is the lever that works**. It is the per-function per-channel
 top-K, so it bounds the candidate set directly; dropping it from 5 to 2 roughly halves the pairs.

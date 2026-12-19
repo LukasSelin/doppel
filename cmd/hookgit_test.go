@@ -97,7 +97,7 @@ func TestFollowHeadKeepsTheOriginForTheSessionsOwnCommits(t *testing.T) {
 			work(r)
 			head := gitHead(r.dir)
 
-			got, rebased := followHead(r.dir, base, nowSnapshot)
+			got, rebased := followHead(r.dir, base, nowSnapshot, gitHead(r.dir))
 			if rebased {
 				t.Fatal("the session's own commits re-baselined")
 			}
@@ -149,7 +149,7 @@ func TestFollowHeadRebaselinesWhenTheBranchMoves(t *testing.T) {
 			base := r.baselineAt()
 			move(r)
 
-			got, rebased := followHead(r.dir, base, nowSnapshot)
+			got, rebased := followHead(r.dir, base, nowSnapshot, gitHead(r.dir))
 			if !rebased {
 				t.Fatal("the branch moved and the baseline did not follow")
 			}
@@ -167,7 +167,7 @@ func TestFollowHeadRebaselinesWhenTheBranchMoves(t *testing.T) {
 // is known and nothing moves.
 func TestFollowHeadIsInertWithoutAnAnswer(t *testing.T) {
 	base := baselineFile{Root: t.TempDir(), CreatedAt: time.Now().UTC().Format(time.RFC3339), Snapshot: nowSnapshot}
-	if got, rebased := followHead(base.Root, base, snapshot.Snapshot{}); rebased || got.Head != "" {
+	if got, rebased := followHead(base.Root, base, snapshot.Snapshot{}, gitHead(base.Root)); rebased || got.Head != "" {
 		t.Errorf("non-repository: rebased=%v head=%q", rebased, got.Head)
 	}
 
@@ -175,7 +175,7 @@ func TestFollowHeadIsInertWithoutAnAnswer(t *testing.T) {
 	r.commit("a")
 	legacy := r.baselineAt()
 	legacy.Head = ""
-	got, rebased := followHead(r.dir, legacy, nowSnapshot)
+	got, rebased := followHead(r.dir, legacy, nowSnapshot, gitHead(r.dir))
 	if rebased || got.Head != gitHead(r.dir) || got.Snapshot.Doppel != "origin" {
 		t.Errorf("legacy baseline: rebased=%v head=%q origin=%q", rebased, got.Head, got.Snapshot.Doppel)
 	}

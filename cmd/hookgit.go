@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/LukasSelin/doppel/internal/snapshot"
 )
 
 // doppel's one use of git, and the reason it is allowed one.
@@ -59,6 +61,23 @@ func gitHead(root string) string {
 		return ""
 	}
 	return h
+}
+
+// snapshotAtHead runs analyse and names the commit root sat on while it ran, or
+// "" when that cannot be read. ok is false when the analysis gave no answer and
+// when HEAD moved under it.
+//
+// An analysis takes seconds and reads the files at its start, and agents merge
+// in the background: read HEAD only afterwards and a tree from before the merge
+// is filed under the commit after it. No later check can see that mistake, since
+// HEAD matches, and everything the merge brought in reads as the session's own.
+func snapshotAtHead(root string, analyse func() (snapshot.Snapshot, bool)) (snap snapshot.Snapshot, commit string, ok bool) {
+	commit = gitHead(root)
+	snap, ok = analyse()
+	if !ok || gitHead(root) != commit {
+		return snapshot.Snapshot{}, "", false
+	}
+	return snap, commit, true
 }
 
 // gitMainWorktree is the main working tree of the repository root belongs to,

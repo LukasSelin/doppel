@@ -86,7 +86,9 @@ func runHookPostEdit(cmd *cobra.Command, args []string) error {
 		file = filepath.Join(root, file)
 	}
 
-	probes, ok := probeEditWithin(postEditDeadline, root, base.Snapshot, file, postEditMinShape)
+	probes, ok := within(postEditDeadline, func() ([]reporter.ProbeResult, bool) {
+		return probeEdit(root, base.Snapshot, file, postEditMinShape)
+	})
 	if !ok {
 		return emitNothing()
 	}
@@ -114,33 +116,6 @@ func runHookPostEdit(cmd *cobra.Command, args []string) error {
 			"additionalContext": digest,
 		},
 	})
-}
-
-// probeEditWithin runs probeEdit under a deadline and reports false when the
-// deadline passed or the probe panicked. On expiry the goroutine is abandoned
-// rather than cancelled: index() has no cancellation, and the process exits
-// as soon as the hook returns, which is the cancellation.
-func probeEditWithin(d time.Duration, root string, base snapshot.Snapshot, file string, minShape float64) ([]reporter.ProbeResult, bool) {
-	type result struct {
-		probes []reporter.ProbeResult
-		ok     bool
-	}
-	done := make(chan result, 1)
-	go func() {
-		defer func() {
-			if recover() != nil {
-				done <- result{}
-			}
-		}()
-		probes, ok := probeEdit(root, base, file, minShape)
-		done <- result{probes, ok}
-	}()
-	select {
-	case r := <-done:
-		return r.probes, r.ok
-	case <-time.After(d):
-		return nil, false
-	}
 }
 
 // probeEdit indexes root as it stands and probes the functions in file whose
