@@ -403,7 +403,7 @@ func TestPinThresholdsSuppliesTheBaselineOperatingPoint(t *testing.T) {
 }
 
 // No baseline means derive: session start is the run that establishes the
-// operating point, and user-prompt scopes a digest without diffing anything.
+// operating point.
 func TestPinThresholdsWithoutABaselineDerives(t *testing.T) {
 	p := Params{Threshold: 0.60, Calibrate: defaultCalibrateRate}
 

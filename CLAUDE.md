@@ -3308,9 +3308,17 @@ reason rather than returning a partial delta.
   them back through `pinThresholds` (`Params.Pinned` skips the derivation). Recalibrating per turn
   is what this avoids: the session is editing the corpus, so the null distribution moves, a
   threshold shifts by a hundredth, `Params` compare unequal and the Stop hook goes silent for a
-  turn nothing was wrong with. A nil baseline means derive — right in all three places it can
-  happen (session start *is* the deriving run; `user-prompt` scopes a digest without diffing;
-  `stop` returns before that point when there is no baseline).
+  turn nothing was wrong with. A nil baseline means derive, and only session start reaches it
+  with one: `stop` and `user-prompt` both return before that point when there is no baseline.
+
+  **The analysis those three run has 30 seconds** (`hookDeadline`, in `snapshotAt` over `within`,
+  which `post-edit` runs its probe under too). It had no limit but the plugin's 120, and a session
+  opened on a folder that holds many repositories spent all of them before its first reply: 20
+  session starts out of 20 in a month, for nothing, since a killed hook records no baseline. Of
+  1 065 session starts that did finish, nine took longer than 30 seconds. The price is a very large
+  repository: one of 49 000 functions takes 60 seconds here, and its sessions run without doppel.
+  `user-prompt` needs a baseline for the same reason: a tree session-start gave up on would
+  otherwise be analysed to the deadline again on every prompt that names a path.
 
   `Params.NoOverlapFilter` exists because calibration derives an overlap floor as well as a
   code-shape one, and a hook run must not gain one: it diffs the **full** candidate set, and
@@ -3523,9 +3531,21 @@ reason rather than returning a partial delta.
      following turn. The author date pays that price in two places — amending a commit written
      before the session reads as moved, and so does rewriting the session's own commits after an
      earlier re-baseline moved `CreatedAt` past them. Any git failure answers "unknown" and keeps
-     the old behaviour. Two cases it does not reach: an uncommitted change by another actor in the
-     same tree (a user editing beside the agent), and read-only sessions on another repository that
-     saw edits at an unmoved HEAD — not yet explained.
+     the old behaviour. Three cases it does not reach: an uncommitted change by another actor in
+     the same tree (a user editing beside the agent), read-only sessions on another repository that
+     saw edits at an unmoved HEAD — not yet explained — and an analysis that reads the tree while a
+     merge is still writing it, before HEAD moves, which costs one wrong note and is re-baselined
+     on the next turn.
+
+     **HEAD is read before the analysis and again after it** (`snapshotAtHead`), and a Stop whose
+     HEAD moved in between is silent and leaves the baseline alone. Read only afterwards, as it was,
+     a merge landing in the background while the analysis ran filed the tree from *before* the merge
+     under the commit *after* it. HEAD then matched on every later turn, so nothing could correct it,
+     and everything the merge brought in read as the session's work until the session ended. Two
+     notes in one morning were that, and both stored baselines lacked a function their recorded
+     commit holds. `session-start` reads HEAD first for the same reason and keeps its snapshot
+     either way, since a session with no baseline has no hooks at all: the older commit is the safe
+     one to record, because the next Stop then sees HEAD elsewhere and judges the move.
 
      This is the module's one use of git, and it reads one fact: which commit the tree sits on.
      `doppel verdict` reads the same fact to record which tree a decision was made on, and
