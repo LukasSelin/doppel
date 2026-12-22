@@ -67,6 +67,12 @@ type Options struct {
 	// across for the pair to read as copied.
 	CopiedShare float64
 
+	// Convention is how many matches a lookup may have before they say what a
+	// codebase's habit is rather than what to reuse. Every kubernetes list type
+	// is TypeMeta, ListMeta and Items; the next one matches 59 structs and
+	// duplicates none of them. Build does not read it.
+	Convention int
+
 	// ForkNames reports the stem two names share once version markers are
 	// stripped, which is what the diverged-copy kind rests on. Supplied by the
 	// caller, because the rule is the function report's own and lives with it.
@@ -83,6 +89,7 @@ func DefaultOptions() Options {
 		TwinShape:   0.60,
 		MinNodes:    16,
 		CopiedShare: 0.5,
+		Convention:  10,
 	}
 }
 
@@ -161,19 +168,12 @@ type Stats struct {
 // every pair that could reach the floor.
 func Build(types []parser.TypeUnit, units []parser.CodeUnit, wl *fingerprint.LabelIDF, opt Options) *Model {
 	m := &Model{opt: opt}
-	for _, t := range types {
-		if t.Kind != opt.Kind {
-			continue
-		}
-		m.Stats.Declared++
-		if distinctNames(t) >= opt.MinMembers {
-			m.Types = append(m.Types, t)
-		}
-	}
+	m.Types, m.Stats.Declared = population(types, opt)
 	if len(m.Types) < 2 {
 		return m
 	}
-	m.weigh()
+	m.bagNames()
+	m.weights = fingerprint.LabelWeights(m.bags)
 
 	ev := newEvidence(units, wl, opt)
 	perType := make([][]Pair, len(m.Types))
@@ -216,21 +216,39 @@ func NameKey(name string) string {
 	return strings.ToLower(strings.ReplaceAll(name, "_", ""))
 }
 
-func distinctNames(t parser.TypeUnit) int {
-	seen := make(map[string]bool, len(t.Members))
-	for _, mb := range t.Members {
-		if k := NameKey(mb.Name); k != "" {
-			seen[k] = true
+// byName is the members by their compared name. The first declared stands for
+// any later one spelled the same but for case and underscores.
+func byName(ms []syntax.Member) map[string]syntax.Member {
+	out := make(map[string]syntax.Member, len(ms))
+	for _, mb := range ms {
+		k := NameKey(mb.Name)
+		if _, dup := out[k]; k != "" && !dup {
+			out[k] = mb
 		}
 	}
-	return len(seen)
+	return out
 }
 
-// weigh turns every declaration into a label bag and counts the weights.
+// population is the declarations of opt.Kind with enough distinct names to
+// compare, and how many there were before the size rule.
+func population(types []parser.TypeUnit, opt Options) (kept []parser.TypeUnit, declared int) {
+	for _, t := range types {
+		if t.Kind != opt.Kind {
+			continue
+		}
+		declared++
+		if len(byName(t.Members)) >= opt.MinMembers {
+			kept = append(kept, t)
+		}
+	}
+	return kept, declared
+}
+
+// bagNames turns every declaration into a label bag.
 //
 // Labels are positions in the sorted name list rather than hashes, so no two
 // names can collide and the order a bag is summed in is the names' own.
-func (m *Model) weigh() {
+func (m *Model) bagNames() {
 	var names []string
 	for _, t := range m.Types {
 		for _, mb := range t.Members {
@@ -270,7 +288,6 @@ func (m *Model) weigh() {
 			m.posts[id] = append(m.posts[id], int32(i))
 		}
 	}
-	m.weights = fingerprint.LabelWeights(m.bags)
 }
 
 // pairsOf scores declaration i against every later one that shares a name of
