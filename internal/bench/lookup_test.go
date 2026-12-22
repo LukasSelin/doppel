@@ -78,7 +78,7 @@ func TestLookups(t *testing.T) {
 				moved++
 			default:
 				l := lookup{
-					id:    sideID(u.Package+"."+u.Name, parser.RelSlash(newer, u.File)),
+					id:    sideID(u.QualifiedName(), parser.RelSlash(newer, u.File)),
 					probe: u, matches: a.Matches[:min(len(a.Matches), lookupShown)],
 					total: len(a.Matches),
 				}
@@ -95,8 +95,8 @@ func TestLookups(t *testing.T) {
 		habits := sampleLookups(conventions, conventionSample)
 		for _, l := range slices.Concat(sample, habits) {
 			m := l.matches[0]
-			t.Logf("[%s]   %.2f, %d names  %s -> %s.%s@%s (%d matches)", name, m.Overlap, len(m.Shared),
-				l.id, m.Type.Package, m.Type.Name, parser.RelSlash(older, m.Type.File), l.total)
+			t.Logf("[%s]   %.2f, %d names  %s -> %s@%s (%d matches)", name, m.Overlap, len(m.Shared),
+				l.id, m.Type.QualifiedName(), parser.RelSlash(older, m.Type.File), l.total)
 		}
 		if dir := os.Getenv("DOPPEL_BENCH_LOOKUPS_SHEET"); dir != "" {
 			if err := os.WriteFile(filepath.Join(dir, name+".md"), []byte(lookupSheet(t, older, newer, sample, habits)), 0o644); err != nil {
@@ -157,7 +157,7 @@ func lookupSheet(t *testing.T, older, newer string, answered, conventions []look
 	var b strings.Builder
 	decl := func(root string, u parser.TypeUnit) {
 		fmt.Fprintf(&b, "`%s` at `%s:%d`\n\n```go\n%s\n```\n\n",
-			u.Package+"."+u.Name, parser.RelSlash(root, u.File), u.StartLine, declSource(t, u))
+			u.QualifiedName(), parser.RelSlash(root, u.File), u.StartLine, declSource(t, u))
 	}
 	for i, l := range slices.Concat(answered, conventions) {
 		fmt.Fprintf(&b, "# %d. %s\n\nAbout to be written:\n\n", i+1, l.id)

@@ -200,7 +200,7 @@ func typeCorpora(t *testing.T) []typeCorpus {
 
 func (tc *typeCorpus) side(i int) (name, file string) {
 	u := tc.model.Types[i]
-	return u.Package + "." + u.Name, parser.RelSlash(tc.root, u.File)
+	return u.QualifiedName(), parser.RelSlash(tc.root, u.File)
 }
 
 func (tc *typeCorpus) reading(p members.Pair) string {

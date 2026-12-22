@@ -22,9 +22,11 @@
 // whether some function copies one into the other field by field, how many
 // methods the two types have in common, and the kind those facts add up to.
 //
-// Nothing in cmd reads this package. The struct list failed the gate set for it
-// (examples/types.md), so it is a measurement: internal/bench runs it through
-// TestTypes, and no report, query or hook shows what it finds.
+// It has two uses. NewLookup answers `doppel query` for a struct on stdin, and
+// is the only part a command reads. Build compares a whole corpus with itself,
+// and is a measurement: that list failed the gate set for it
+// (examples/types.md), so internal/bench runs it through TestTypes and no report
+// or hook shows what it finds.
 package members
 
 import (

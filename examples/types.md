@@ -172,3 +172,7 @@ seven pinned codebases is byte-identical with and without this code.
 
 kubernetes has now been read. Any changed rule needs a different unread
 codebase for its gate.
+
+The owner's choice, made after this result, was a lookup and nothing else:
+`doppel query` answers for a struct on stdin. That has its own test in
+[type-lookups.md](type-lookups.md).

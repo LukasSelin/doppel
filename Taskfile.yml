@@ -281,6 +281,11 @@ tasks:
     cmds:
       - DOPPEL_BENCH_TYPES=1 DOPPEL_BENCH_TYPES_EXTRA="{{.EXTRA}}" go test ./internal/bench/ -run '^TestTypes$' -count=1 -v
 
+  lookups:
+    desc: "Look up every struct a codebase added between two releases in the older one (PAIRS='<name>=<older root>=<newer root>;…'; see examples/type-lookups.md)"
+    cmds:
+      - DOPPEL_BENCH_LOOKUPS="{{.PAIRS}}" go test ./internal/bench/ -run '^TestLookups$' -count=1 -v
+
   pages:
     desc: Build the published site into _site/, exactly as the Pages workflow does
     vars:

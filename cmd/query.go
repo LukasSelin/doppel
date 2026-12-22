@@ -8,6 +8,7 @@ import (
 	"sort"
 
 	"github.com/LukasSelin/doppel/internal/concepter"
+	"github.com/LukasSelin/doppel/internal/members"
 	"github.com/LukasSelin/doppel/internal/parser"
 	"github.com/LukasSelin/doppel/internal/reporter"
 	"github.com/LukasSelin/doppel/internal/retriever"
@@ -30,10 +31,15 @@ var (
 
 var queryCmd = &cobra.Command{
 	Use:   "query <path>",
-	Short: "Check a proposed function against a codebase's existing concepts",
+	Short: "Check a proposed function or struct against what a codebase already has",
 	Long: `Reads a Go snippet — the function you are about to write — and reports the
 corpus functions most related to it by structure, concept tags and calls,
 with architecturally near code ranked above equally-similar code elsewhere.
+
+A struct in the snippet is looked up by its field names: the answer is the Go
+structs that share at least half of them, rare names counting for more, with
+the fields each side has alone. When more than ten do, the shape is a habit of
+the codebase and the answer says that instead. Structs need three fields.
 
 The snippet arrives on stdin, or from --file. A bare function without a
 package clause is wrapped in one; --near names that package, which is also
@@ -47,7 +53,8 @@ it is scored against differ from a plain analyze by exactly the probe's own
 contribution. That is deliberate: the question is how this function would
 sit in this corpus, not how the corpus looked without it.`,
 	Example: `  doppel query --near billing . < draft.go
-  doppel query --file draft.go --near billing .`,
+  doppel query --file draft.go --near billing .
+  echo 'type Status struct { Ref string; Offset, Total int64 }' | doppel query .`,
 	Args: cobra.ExactArgs(1),
 	// A bad snippet is a data problem, not a CLI-usage problem; printing the
 	// flag table under "could not parse the snippet" buries the message.
@@ -73,9 +80,9 @@ sit in this corpus, not how the corpus looked without it.`,
 }
 
 func init() {
-	queryCmd.Flags().StringVar(&queryNear, "near", "query", "Package the proposed function will live in; bare snippets are wrapped in it and bare-name calls resolve to it")
+	queryCmd.Flags().StringVar(&queryNear, "near", "query", "Package the proposed code will live in; bare snippets are wrapped in it and bare-name calls resolve to it")
 	queryCmd.Flags().StringVar(&queryFile, "file", "", "Read the snippet from this file instead of stdin")
-	queryCmd.Flags().IntVarP(&queryTop, "top", "n", 5, "Maximum related functions to report per probe")
+	queryCmd.Flags().IntVarP(&queryTop, "top", "n", 5, "Maximum related functions or structs to report per declaration")
 	queryCmd.Flags().Float64VarP(&queryThreshold, "threshold", "t", defaultThreshold, "Minimum code-shape score for structural-channel candidates (0.0–1.0)")
 	queryCmd.Flags().IntVar(&queryMinNodes, "min-nodes", defaultMinNodes, "Exclude functions with fewer body AST nodes from structural retrieval")
 	queryCmd.Flags().IntVar(&queryChannelK, "channel-k", probeChannelK, "Candidates each function keeps per retrieval channel")
@@ -118,18 +125,19 @@ func runQuery(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("read snippet: %w", err)
 	}
 	if len(src) == 0 {
-		return fmt.Errorf("no snippet: pipe a Go function on stdin or pass --file")
+		return fmt.Errorf("no snippet: pipe a Go function or struct on stdin or pass --file")
 	}
 
-	probes, err := parser.ParseSource("query.go", wrapSnippet(src, queryNear))
+	snippet, err := parser.ParseSourceFile("query.go", wrapSnippet(src, queryNear))
 	if err != nil {
 		return fmt.Errorf("parse snippet: %w", err)
 	}
-	if len(probes) == 0 {
-		// ParseSource returns (nil, nil) on a syntax error, so an empty
+	probes, structs := snippet.Units, snippet.Types
+	if len(probes) == 0 && len(structs) == 0 {
+		// ParseSourceFile returns the zero File on a syntax error, so an empty
 		// result is the only signal there is. Say so, rather than reporting
 		// zero matches for code that was never parsed.
-		return fmt.Errorf("could not parse the snippet: no function declarations found — is it valid Go? (a bare function body is fine; a fragment of one is not)")
+		return fmt.Errorf("could not parse the snippet: no function or struct declarations found — is it valid Go? (a bare declaration is fine; a fragment of one is not)")
 	}
 
 	p := Params{
@@ -141,34 +149,60 @@ func runQuery(cmd *cobra.Command, args []string) error {
 		Exclude:   queryExclude,
 		Generated: queryGenerated,
 	}
-	res, err := index(args[0], p, cmd.ErrOrStderr(), probes)
+	progress := cmd.ErrOrStderr()
+	timer := newStageTimer(progress)
+	read, err := readTree(args[0], p, progress)
 	if err != nil {
 		return err
 	}
-	corpusN := len(res.Units) - len(probes)
+	timer.mark("walk + parse")
+	if len(probes) > 0 {
+		// A probe joins the corpus after the population filter, as index's
+		// extras do.
+		units := append(read.units, probes...)
+		queryFunctions(cmd.OutOrStdout(), indexUnits(args[0], p, progress, timer, units), p, len(probes))
+	}
+	if len(structs) > 0 {
+		// The corpus statistics above are the functions' and say nothing about
+		// a struct, so a snippet of structs alone skips them.
+		found := members.NewLookup(read.types, structs, members.DefaultOptions())
+		for i, a := range found.Answers {
+			if i > 0 || len(probes) > 0 {
+				fmt.Fprintln(cmd.OutOrStdout())
+			}
+			reporter.PrintStructQuery(cmd.OutOrStdout(), a, reporter.StructQueryMeta{
+				Compared: found.Compared, MinFields: members.DefaultOptions().MinMembers, Top: queryTop,
+			})
+		}
+	}
+	return nil
+}
+
+// queryFunctions prints what the corpus holds for each function of the
+// snippet, which are the last n units of res.
+func queryFunctions(w io.Writer, res Result, p Params, n int) {
+	corpusN := len(res.Units) - n
 	if corpusN <= 0 {
-		fmt.Fprintln(cmd.OutOrStdout(), "No functions found in the corpus.")
-		return nil
+		fmt.Fprintln(w, "No functions found in the corpus.")
+		return
 	}
 
 	opts := probeOptions(p)
 	opts.ChannelK = p.ChannelK
 	prober := retriever.NewProber(res.Units, res.Graph, res.Onto, res.IC, res.WL, opts)
 
-	for pi := range probes {
-		probeIdx := corpusN + pi
+	for probeIdx := corpusN; probeIdx < len(res.Units); probeIdx++ {
 		// Another probe from the same snippet is not a corpus finding.
 		matches := probeMatches(res, prober, probeIdx, func(other int) bool { return other >= corpusN })
 		if len(matches) > queryTop {
 			matches = matches[:queryTop]
 		}
 
-		reporter.PrintQuery(cmd.OutOrStdout(), res.Units[probeIdx], res.Docs[probeIdx], matches, reporter.QueryMeta{
+		reporter.PrintQuery(w, res.Units[probeIdx], res.Docs[probeIdx], matches, reporter.QueryMeta{
 			CorpusFuncs:   corpusN,
 			ResolvedCalls: len(res.Graph.Callees[concepter.QualifiedName(res.Units[probeIdx])]),
 		})
 	}
-	return nil
 }
 
 // probeChannelK is the per-channel candidate budget a probe retrieves with —

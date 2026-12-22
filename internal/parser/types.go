@@ -18,6 +18,15 @@ type TypeUnit struct {
 	Members   []syntax.Member
 }
 
+// QualifiedName is the declaration as a report names it, package.Name: what
+// concepter.QualifiedName is for a function.
+func (t TypeUnit) QualifiedName() string {
+	if t.Package == "" {
+		return t.Name
+	}
+	return t.Package + "." + t.Name
+}
+
 // typesFrom projects a parsed file's type declarations onto TypeUnits.
 func typesFrom(f syntax.File) []TypeUnit {
 	var out []TypeUnit
