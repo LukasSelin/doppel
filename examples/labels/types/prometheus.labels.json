@@ -1,0 +1,27 @@
+{
+  "corpus": "prometheus v3.14.0",
+  "reviewed": "2026-12-22, one agent's reading; not reviewed by a person",
+  "population": "exclude",
+  "labels": [
+    {"a":"testhelpers.RuntimeInfo","b":"v1.RuntimeInfo","aFile":"web/api/testhelpers/api.go","bFile":"web/api/v1/api.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, prometheus #1"},
+    {"a":"histogram.FloatHistogram","b":"histogram.Histogram","aFile":"model/histogram/float_histogram.go","bFile":"model/histogram/histogram.go","class":"false_positive","note":"docs/design/types.md appendix, prometheus #2"},
+    {"a":"main.tsdbOptions","b":"tsdb.Options","aFile":"cmd/prometheus/main.go","bFile":"tsdb/db.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, prometheus #3"},
+    {"a":"aws.ECSSDConfig","b":"aws.ElasticacheSDConfig","aFile":"discovery/aws/ecs.go","bFile":"discovery/aws/elasticache.go","class":"merge","note":"docs/design/types.md appendix, prometheus #4"},
+    {"a":"aws.ECSSDConfig","b":"aws.MSKSDConfig","aFile":"discovery/aws/ecs.go","bFile":"discovery/aws/msk.go","class":"merge","note":"docs/design/types.md appendix, prometheus #5"},
+    {"a":"aws.ElasticacheSDConfig","b":"aws.MSKSDConfig","aFile":"discovery/aws/elasticache.go","bFile":"discovery/aws/msk.go","class":"merge","note":"docs/design/types.md appendix, prometheus #6"},
+    {"a":"kubernetes.Endpoints","b":"kubernetes.EndpointSlice","aFile":"discovery/kubernetes/endpoints.go","bFile":"discovery/kubernetes/endpointslice.go","class":"merge","note":"docs/design/types.md appendix, prometheus #7"},
+    {"a":"main.agentOptions","b":"agent.Options","aFile":"cmd/prometheus/main.go","bFile":"tsdb/agent/db.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, prometheus #8"},
+    {"a":"scaleway.baremetalDiscovery","b":"scaleway.instanceDiscovery","aFile":"discovery/scaleway/baremetal.go","bFile":"discovery/scaleway/instance.go","class":"merge","note":"docs/design/types.md appendix, prometheus #9"},
+    {"a":"chunkenc.HistogramAppender","b":"chunkenc.histogramIterator","aFile":"tsdb/chunkenc/histogram.go","bFile":"tsdb/chunkenc/histogram.go","class":"false_positive","note":"docs/design/types.md appendix, prometheus #10"},
+    {"a":"rulefmt.Rule","b":"rulefmt.RuleNode","aFile":"model/rulefmt/rulefmt.go","bFile":"model/rulefmt/rulefmt.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, prometheus #11"},
+    {"a":"testhelpers.PrometheusVersion","b":"v1.PrometheusVersion","aFile":"web/api/testhelpers/api.go","bFile":"web/api/v1/api.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, prometheus #12"},
+    {"a":"aws.EC2SDConfig","b":"aws.LightsailSDConfig","aFile":"discovery/aws/ec2.go","bFile":"discovery/aws/lightsail.go","class":"merge","note":"docs/design/types.md appendix, prometheus #13"},
+    {"a":"aws.EC2SDConfig","b":"aws.RDSSDConfig","aFile":"discovery/aws/ec2.go","bFile":"discovery/aws/rds.go","class":"merge","note":"docs/design/types.md appendix, prometheus #14"},
+    {"a":"kubernetes.Ingress","b":"kubernetes.Service","aFile":"discovery/kubernetes/ingress.go","bFile":"discovery/kubernetes/service.go","class":"merge","note":"docs/design/types.md appendix, prometheus #15"},
+    {"a":"tsdb.HeadAndOOOQuerier","b":"tsdb.HeadAndOOOChunkQuerier","aFile":"tsdb/ooo_head_read.go","bFile":"tsdb/ooo_head_read.go","class":"false_positive","note":"docs/design/types.md appendix, prometheus #16"},
+    {"a":"record.BuffersPool","b":"testwal.Records","aFile":"tsdb/record/buffers.go","bFile":"util/testwal/records.go","class":"false_positive","note":"docs/design/types.md appendix, prometheus #17"},
+    {"a":"chunkenc.FloatHistogramAppender","b":"chunkenc.HistogramAppender","aFile":"tsdb/chunkenc/float_histogram.go","bFile":"tsdb/chunkenc/histogram.go","class":"false_positive","note":"docs/design/types.md appendix, prometheus #18"},
+    {"a":"chunkenc.floatHistogramIterator","b":"chunkenc.histogramIterator","aFile":"tsdb/chunkenc/float_histogram.go","bFile":"tsdb/chunkenc/histogram.go","class":"false_positive","note":"docs/design/types.md appendix, prometheus #19"},
+    {"a":"kubernetes.Endpoints","b":"kubernetes.Pod","aFile":"discovery/kubernetes/endpoints.go","bFile":"discovery/kubernetes/pod.go","class":"merge","note":"docs/design/types.md appendix, prometheus #20"}
+  ]
+}
