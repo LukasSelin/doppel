@@ -58,7 +58,7 @@ PIN=$(git -C "$HIST" rev-parse "$PIN^{commit}")
 PIN_TS=$(git -C "$HIST" log -1 --format=%ct "$PIN")
 SINCE=""
 for years in 2 3 4; do
-  SINCE=$(git -C "$HIST" rev-list --first-parent -1 --before=$((PIN_TS - years * 365 * 86400)) "$PIN")
+  SINCE=$(history_before "$PIN" $((PIN_TS - years * 365 * 86400)))
   if [ -z "$SINCE" ]; then
     echo "$CORPUS: no commit $years years before the pin, so no T with 100 non-merge *.go commits after it" >&2
     exit 1

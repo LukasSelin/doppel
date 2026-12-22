@@ -237,6 +237,11 @@ tasks:
     cmds:
       - go run -C scripts/historylabel . size-summary {{if .ORIGINS_DIR}}-origins {{.ORIGINS_DIR}}{{end}} {{if .OUT}}-out {{.OUT}}{{end}} {{.FILES}}
 
+  new-codebases:
+    desc: "The study in examples/new-codebases.md, one step at a time: task new-codebases -- select | judge | summary (clones public repositories; judge refuses until the document is registered)"
+    cmds:
+      - ./scripts/new-codebases.sh {{.CLI_ARGS}}
+
   size-aware-rank:
     desc: "Rank a corpus under the clone-outcome methods and the size-aware variants, at the cost study's T (development) and at earlier origins (test), judged under -sweep-scope commit (CORPUS=cobra ORIGINS='2 3' OUT=<dir>; see examples/size-aware-rank.md)"
     vars:

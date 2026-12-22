@@ -58,6 +58,20 @@ type sizeUnit struct {
 	names []string // methods in file order, the development pool left out
 }
 
+// newSizeUnit indexes a file's lists by method, leaving out the development
+// pool.
+func newSizeUnit(c compareOut, k int) sizeUnit {
+	u := sizeUnit{c: c, k: k, views: map[string]methodView{}}
+	for _, v := range viewsOf(c) {
+		if v.name == sizeDevPool {
+			continue
+		}
+		u.views[v.name] = v
+		u.names = append(u.names, v.name)
+	}
+	return u
+}
+
 func (u sizeUnit) label() string { return fmt.Sprintf("%s o%d", u.c.Corpus, u.k) }
 
 func (u sizeUnit) top(method string, depth int) []int {
@@ -93,15 +107,7 @@ func sizeSummaryMain(args []string) {
 			fmt.Fprintln(os.Stderr, "historylabel size-summary:", err)
 			os.Exit(1)
 		}
-		u := sizeUnit{c: c, k: 1, views: map[string]methodView{}}
-		for _, v := range viewsOf(c) {
-			if v.name == sizeDevPool {
-				continue
-			}
-			u.views[v.name] = v
-			u.names = append(u.names, v.name)
-		}
-		units = append(units, u)
+		units = append(units, newSizeUnit(c, 1))
 		if !slices.Contains(corpora, c.Corpus) {
 			corpora = append(corpora, c.Corpus)
 		}

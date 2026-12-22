@@ -80,7 +80,7 @@ PIN=$(git -C "$HIST" rev-parse "$PIN^{commit}")
 # The cost study's year step, recovered by replaying its rule, so that T_1 is
 # its T by construction rather than by a second choice.
 PIN_TS=$(git -C "$HIST" log -1 --format=%ct "$PIN")
-origin() { git -C "$HIST" rev-list --first-parent -1 --before=$((PIN_TS - $1 * 365 * 86400)) "$PIN"; }
+origin() { history_before "$PIN" $((PIN_TS - $1 * 365 * 86400)); }
 YEARS=""
 for years in 2 3 4; do
   t=$(origin "$years")

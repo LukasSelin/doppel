@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Sourced, never run: where a history script finds its corpus, shared by
-# cost-study.sh, rolling-origin.sh and history-labels.sh. A ladder corpus takes
+# cost-study.sh, rolling-origin.sh, history-labels.sh and new-codebases.sh. A ladder corpus takes
 # its URL and pin from the bench manifest, the one place they are written down.
 # Any other repository is named on the command line, so a study can read a
 # codebase the ladder does not hold without adding a rung to it.
@@ -30,4 +30,11 @@ history_clone() {
     echo "$CORPUS: $HIST does not hold the pin $2" >&2
     return 1
   fi
+}
+
+# history_before <commit> <date or epoch>: the latest first-parent ancestor of
+# commit, itself included, committed at or before then. Nothing when there is
+# none. Every T in the outcome studies is this.
+history_before() {
+  git -C "$HIST" rev-list --first-parent -1 --before="$2" "$1"
 }

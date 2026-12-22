@@ -38,16 +38,21 @@ func TestRankingsAt(t *testing.T) {
 	writeRankingsFile(t, out, rankingsAt(br, corpus, root, rankingsTop))
 }
 
-// rankingsRun analyses the tree at T over the cost study's population: Go
-// files only, tests and generated files excluded.
-func rankingsRun(t *testing.T, root, corpus string) *baselineRun {
+// rankingsUnits is the cost study's population of the tree at T: Go files only,
+// tests and generated files excluded.
+func rankingsUnits(t *testing.T, root string) []parser.CodeUnit {
 	t.Helper()
 	all, err := Load(root, PopExclude)
 	if err != nil {
 		t.Fatal(err)
 	}
-	units := slices.DeleteFunc(all, func(u parser.CodeUnit) bool { return u.Lang != "go" })
-	br, err := prepareBaselineRunOf(root, units)
+	return slices.DeleteFunc(all, func(u parser.CodeUnit) bool { return u.Lang != "go" })
+}
+
+// rankingsRun analyses the tree at T over the cost study's population.
+func rankingsRun(t *testing.T, root, corpus string) *baselineRun {
+	t.Helper()
+	br, err := prepareBaselineRunOf(root, rankingsUnits(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +61,7 @@ func rankingsRun(t *testing.T, root, corpus string) *baselineRun {
 	return br
 }
 
-func writeRankingsFile(t *testing.T, out string, f rankingsFile) {
+func writeRankingsFile(t *testing.T, out string, f any) {
 	t.Helper()
 	data, err := json.MarshalIndent(f, "", " ")
 	if err != nil {

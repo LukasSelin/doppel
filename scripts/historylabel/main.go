@@ -131,6 +131,9 @@ func main() {
 		case "size-summary":
 			sizeSummaryMain(os.Args[2:])
 			return
+		case "repo-summary":
+			repoSummaryMain(os.Args[2:])
+			return
 		case "summarize":
 			summarizeMain(os.Args[2:])
 			return
