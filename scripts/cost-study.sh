@@ -3,7 +3,7 @@
 # Measure whether the pairs doppel flags at revision T cost their maintainers
 # anything over T..pin, against matched pairs doppel did not flag.
 #
-#   scripts/cost-study.sh [-c <corpus>] [-o <out dir>] [-k <controls per pair>]
+#   scripts/cost-study.sh [-c <corpus>] [-r <repo url> -p <pin>] [-o <out dir>] [-k <controls per pair>]
 #
 # T is chosen by the pre-registered rule in examples/cost-study.md: two years
 # before the pinned commit's date, stepped back a year at a time (at most to
@@ -12,19 +12,27 @@
 # T..pin. Like history-labels.sh, the git walk lives here and in
 # scripts/historylabel, never in the doppel module.
 #
+# -r and -p name a repository outside the ladder and the commit its window ends
+# at; -c is then only the name its files take. Without them both come from
+# internal/bench/corpora.go.
+#
 # Writes <out dir>/<corpus>.cost.json. `historylabel summarize` turns one or
 # more of those into the tables (task cost-study-summary).
 set -euo pipefail
 
 CORPUS="cobra"
+REPO_URL=""
+PIN=""
 OUT_DIR=""
 K=3
-while getopts ":c:o:k:" opt; do
+while getopts ":c:r:p:o:k:" opt; do
   case "$opt" in
     c) CORPUS=$OPTARG ;;
+    r) REPO_URL=$OPTARG ;;
+    p) PIN=$OPTARG ;;
     o) OUT_DIR=$OPTARG ;;
     k) K=$OPTARG ;;
-    *) echo "usage: $0 [-c corpus] [-o out-dir] [-k controls]" >&2; exit 2 ;;
+    *) echo "usage: $0 [-c corpus] [-r repo-url -p pin] [-o out-dir] [-k controls]" >&2; exit 2 ;;
   esac
 done
 
@@ -36,28 +44,25 @@ OUT_DIR="${OUT_DIR:-$HIST_ROOT}"
 mkdir -p "$OUT_DIR"
 OUT="$OUT_DIR/$CORPUS.cost.json"
 
-MANIFEST="$MODULE/internal/bench/corpora.go"
-field() { awk -v n="\"$CORPUS\"" -v f="$1" '$0 ~ "Name:" && index($0, n) {on=1} on && $0 ~ f":" {gsub(/[",]/, "", $2); print $2; exit}' "$MANIFEST"; }
-REPO_URL=$(field Repo)
-PIN=$(field Commit)
+. "$MODULE/scripts/history-clone.sh"
+REPO_URL="${REPO_URL:-$(manifest_field Repo)}"
+PIN="${PIN:-$(manifest_field Commit)}"
 if [ -z "$REPO_URL" ] || [ -z "$PIN" ]; then
-  echo "corpus $CORPUS is not in $MANIFEST" >&2
+  echo "corpus $CORPUS is not in the ladder manifest; pass -r <repo url> and -p <pin>" >&2
   exit 1
 fi
-
-if [ ! -d "$HIST/.git" ]; then
-  echo "cloning full history of $CORPUS into $HIST" >&2
-  mkdir -p "$HIST_ROOT"
-  git clone -q --no-checkout "$REPO_URL" "$HIST"
-elif ! git -C "$HIST" cat-file -e "$PIN^{commit}" 2>/dev/null; then
-  git -C "$HIST" fetch -q origin
-fi
+history_clone "$REPO_URL" "$PIN"
+PIN=$(git -C "$HIST" rev-parse "$PIN^{commit}")
 
 # The pre-registered choice of T.
 PIN_TS=$(git -C "$HIST" log -1 --format=%ct "$PIN")
 SINCE=""
 for years in 2 3 4; do
-  SINCE=$(git -C "$HIST" rev-list --first-parent -1 --before=$((PIN_TS - years * 365 * 86400)) "$PIN")
+  SINCE=$(history_before "$PIN" $((PIN_TS - years * 365 * 86400)))
+  if [ -z "$SINCE" ]; then
+    echo "$CORPUS: no commit $years years before the pin, so no T with 100 non-merge *.go commits after it" >&2
+    exit 1
+  fi
   n=$(git -C "$HIST" rev-list --count --no-merges "$SINCE..$PIN" -- '*.go')
   echo "$CORPUS: T $years years back is ${SINCE:0:9}, $n non-merge *.go commits in the window" >&2
   [ "$n" -ge 100 ] && break

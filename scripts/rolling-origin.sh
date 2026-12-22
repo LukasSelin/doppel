@@ -3,12 +3,16 @@
 # Rank one corpus at earlier origins T_k and judge each ranking on its own
 # window T_k..T_{k-1}, under both outcome studies' method sets.
 #
-#   scripts/rolling-origin.sh [-c <corpus>] [-o <out dir>] [-k "2 3"] [-s "ranker clones"] [-l]
+#   scripts/rolling-origin.sh [-c <corpus>] [-r <repo url> -p <pin>] [-o <out dir>] [-k "2 3"] [-s "ranker clones"] [-l]
 #
 # T_k is chosen by the pre-registered rule in examples/rolling-origin.md: the
 # cost study's window length L (its year step), and T_k the latest
 # first-parent commit at or before pin - k*L. k=1 is the cost study's T, which
 # is asserted. -l lists the origins and their window sizes and runs nothing.
+#
+# -r and -p name a repository outside the ladder and the commit the newest
+# window ends at; -c is then only the name its files take. T_1 is derived by
+# the cost study's rule from that pin, and no committed cost study is read.
 #
 # An origin is run only when its window holds >= 100 non-merge *.go commits;
 # the judging then refuses (exit 3) when doppel's list at T_k has under 100
@@ -21,18 +25,22 @@
 set -euo pipefail
 
 CORPUS="cobra"
+REPO_URL=""
+PIN=""
 OUT_DIR=""
 ORIGINS="2 3"
 STUDIES="ranker clones"
 LIST=0
-while getopts ":c:o:k:s:l" opt; do
+while getopts ":c:r:p:o:k:s:l" opt; do
   case "$opt" in
     c) CORPUS=$OPTARG ;;
+    r) REPO_URL=$OPTARG ;;
+    p) PIN=$OPTARG ;;
     o) OUT_DIR=$OPTARG ;;
     k) ORIGINS=$OPTARG ;;
     s) STUDIES=$OPTARG ;;
     l) LIST=1 ;;
-    *) echo "usage: $0 [-c corpus] [-o out-dir] [-k origins] [-s studies] [-l]" >&2; exit 2 ;;
+    *) echo "usage: $0 [-c corpus] [-r repo-url -p pin] [-o out-dir] [-k origins] [-s studies] [-l]" >&2; exit 2 ;;
   esac
 done
 
@@ -44,9 +52,10 @@ OUT_DIR="${OUT_DIR:-$HIST_ROOT/rolling-origin}"
 mkdir -p "$OUT_DIR"
 OUT_DIR=$(cd "$OUT_DIR" && pwd)
 
+. "$MODULE/scripts/history-clone.sh"
 COST="$MODULE/examples/cost-study/$CORPUS.cost.json"
 COST_SINCE=""
-if [ -f "$COST" ]; then
+if [ -z "$PIN" ] && [ -f "$COST" ]; then
   field() { sed -n "s/^  \"$1\": \"\([0-9a-f]*\)\",\$/\1/p" "$COST" | head -1; }
   COST_SINCE=$(field since)
   PIN=$(field pin)
@@ -55,25 +64,23 @@ if [ -f "$COST" ]; then
     exit 1
   fi
 else
-  # No cost study for this rung (chi, conc): the pin is the ladder's, and T_1
-  # is derived below by the cost study's own rule, with no committed T to
-  # assert it against (examples/size-aware-check.md).
-  MANIFEST="$MODULE/internal/bench/corpora.go"
-  PIN=$(awk -v n="\"$CORPUS\"" '$0 ~ "Name:" && index($0, n) {on=1} on && $0 ~ "Commit:" {gsub(/[",]/, "", $2); print $2; exit}' "$MANIFEST")
-  if [ -z "$PIN" ]; then
-    echo "no cost study for $CORPUS and no pin in $MANIFEST" >&2
-    exit 1
-  fi
+  # An explicit pin, or a rung with no cost study (chi, conc), whose pin is the
+  # ladder's. T_1 is derived below by the cost study's own rule, with no
+  # committed T to assert it against (examples/size-aware-check.md).
+  PIN="${PIN:-$(manifest_field Commit)}"
 fi
-if [ ! -d "$HIST/.git" ]; then
-  echo "no full-history clone at $HIST; run scripts/cost-study.sh -c $CORPUS first" >&2
+REPO_URL="${REPO_URL:-$(manifest_field Repo)}"
+if [ -z "$REPO_URL" ] || [ -z "$PIN" ]; then
+  echo "corpus $CORPUS is not in the ladder manifest; pass -r <repo url> and -p <pin>" >&2
   exit 1
 fi
+history_clone "$REPO_URL" "$PIN"
+PIN=$(git -C "$HIST" rev-parse "$PIN^{commit}")
 
 # The cost study's year step, recovered by replaying its rule, so that T_1 is
 # its T by construction rather than by a second choice.
 PIN_TS=$(git -C "$HIST" log -1 --format=%ct "$PIN")
-origin() { git -C "$HIST" rev-list --first-parent -1 --before=$((PIN_TS - $1 * 365 * 86400)) "$PIN"; }
+origin() { history_before "$PIN" $((PIN_TS - $1 * 365 * 86400)); }
 YEARS=""
 for years in 2 3 4; do
   t=$(origin "$years")

@@ -200,6 +200,9 @@ scripts/        timeline.sh: walks a git history and analyses each revision at o
                 ranker-outcomes.sh: ranks a corpus at the cost study's T under every baseline (TestRankingsAt) and judges the lists on T..pin (`historylabel compare`);
                 -s clones runs dupl on the T tree and lists doppel beside clone detectors that search the whole tree (TestCloneRankingsAt);
                 -s size adds the size-aware rank variants (TestSizeRankingsAt) and judges under -sweep-scope commit.
+                history-clone.sh: sourced by cost-study.sh, rolling-origin.sh, history-labels.sh and new-codebases.sh — where a corpus's URL, pin and full-history clone come from.
+                new-codebases.sh: select | judge | summary, the study in examples/new-codebases.md with its order of steps enforced.
+                Each takes -r <url> -p <pin> for a repository outside the ladder.
                 history-labels.sh + historylabel/ (its own Go module): derives golden labels from what maintainers did to each pair in git history.
                 The only code in the repo that reads git history, and deliberately outside the doppel module
                 (cmd/hookgit.go reads HEAD for the Stop hook's baseline and for a recorded verdict's commit, and the main checkout's location
@@ -4716,6 +4719,23 @@ functions for exactly this reason, and the first version of them did not and fai
     cobra and gin it does the opposite — 7 pairs enter the top 20, 1 of them a false-positive
     class, against 6 of 7 leaving. chi and conc cannot judge outcomes: conc has no origin, chi
     k = 1 has 92 commits, and chi k = 2 falls below the event-cluster floor.
+  - **The new-codebases study** (`examples/new-codebases.md`, `scripts/new-codebases.sh`, `task
+    new-codebases -- select|judge|summary`) is a **draft pre-registration, nothing judged**: do the
+    two published wins (doppel over dupl t=50, K-size over doppel) hold on 30 repositories outside
+    the ladder, drawn from a frozen GitHub search in a hash order
+    (`examples/new-codebases/frame.tsv`)? `select` applies the admission rules without reading an
+    outcome (`TestAdmissionAt` counts the functions and doppel's list at T), `judge` refuses while
+    the document is a draft or the committed selection is incomplete, and `historylabel
+    repo-summary` prints nothing until every accepted window is judged or recorded as not run.
+    **Its interval is over repositories** (`repoInterval`: random subset means, the repository-level
+    sign-flip test as an interval), which is what a claim about other codebases needs. The two-level
+    bootstrap first drafted was simulated and dropped: it called equal methods different in up to
+    4.8% of studies against a stated 2.5%, and missed real effects more often. `TestRepoRuleRates`
+    is the simulation for the rule in use; run it before changing anything about the rule. A
+    repository outside the ladder goes through `cost-study.sh` / `rolling-origin.sh` with `-r <url>
+    -p <pin>` and is never added to `Corpora`: a rung also needs a committed example report, a CI
+    fetch and a published page. Do not open an outcome file for a repository in that frame before
+    the study is registered; reading one takes it out of the study.
   - **Plant-and-recover** (`TestPlant`, guard `DOPPEL_BENCH_PLANT=1`, `task plant`;
     `plant_test.go`, `plant_ops_test.go`) copies seeded 20-60-node donors of cobra, chi, conc, gin
     and this tree under go/ast operators whose effect is known by construction, in about 35
