@@ -105,13 +105,18 @@ var packageClauseRe = regexp.MustCompile(`(?m)^[ \t]*package[ \t]+\p{L}`)
 // wrapSnippet gives a bare snippet the package clause go/parser requires.
 // Source that already declares a package is passed through untouched — its
 // own clause wins over --near, because a snippet that says where it lives
-// knows better than a default.
+// knows better than a default. The line directive keeps positions in the
+// caller's own numbering, so a syntax error names the line they wrote.
 func wrapSnippet(src []byte, near string) []byte {
 	if packageClauseRe.Match(src) {
 		return src
 	}
-	return append([]byte("package "+near+"\n\n"), src...)
+	return append([]byte("package "+near+"\n\n//line "+snippetName+":1\n"), src...)
 }
+
+// snippetName is the file name a snippet is parsed under, and so the one its
+// syntax errors are reported against.
+const snippetName = "query.go"
 
 func runQuery(cmd *cobra.Command, args []string) error {
 	var src []byte
@@ -128,16 +133,15 @@ func runQuery(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("no snippet: pipe a Go function or struct on stdin or pass --file")
 	}
 
-	snippet, err := parser.ParseSourceFile("query.go", wrapSnippet(src, queryNear))
+	snippet, err := parser.ParseSourceFile(snippetName, wrapSnippet(src, queryNear))
 	if err != nil {
-		return fmt.Errorf("parse snippet: %w", err)
+		return fmt.Errorf("could not parse the snippet: %w — a whole declaration is fine; a fragment of one is not", err)
 	}
 	probes, structs := snippet.Units, snippet.Types
 	if len(probes) == 0 && len(structs) == 0 {
-		// ParseSourceFile returns the zero File on a syntax error, so an empty
-		// result is the only signal there is. Say so, rather than reporting
-		// zero matches for code that was never parsed.
-		return fmt.Errorf("could not parse the snippet: no function or struct declarations found — is it valid Go? (a bare declaration is fine; a fragment of one is not)")
+		// Valid Go with nothing to look up. Say so, rather than reporting
+		// zero matches for it.
+		return fmt.Errorf("no function or struct declarations in the snippet — a whole declaration is fine; a fragment of one is not")
 	}
 
 	p := Params{

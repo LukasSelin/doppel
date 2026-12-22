@@ -53,14 +53,15 @@ func ParseFile(filename string) (*syntax.File, error) {
 }
 
 // Parse turns Go source into the neutral IR. Everything after it is
-// language-independent. A syntax error yields (nil, nil) — the file is warned
-// about and skipped rather than failing the run.
+// language-independent. A syntax error yields no file and the error, which is
+// what lets the pipeline warn about the file it skips.
 func Parse(filename string, src []byte) (*syntax.File, error) {
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, filename, src, parser.ParseComments)
 	if err != nil {
-		// Return partial results if the file has syntax errors
-		return nil, nil
+		// go/parser does return a partial tree here, and it is not used: a body
+		// cut short by the error would be fingerprinted as if it were whole.
+		return nil, err
 	}
 
 	out := &syntax.File{

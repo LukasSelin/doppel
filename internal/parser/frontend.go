@@ -26,7 +26,8 @@ type Frontend interface {
 	Extensions() []string
 
 	// Parse turns source into the neutral IR. A file this frontend cannot
-	// parse yields (nil, nil): unparseable files are skipped, never fatal.
+	// parse yields the error saying why. Skipping it is the caller's decision,
+	// and a caller that skips must be able to say so.
 	Parse(path string, src []byte) (*syntax.File, error)
 
 	// IsTestFile reports whether a path is a test by this language's own

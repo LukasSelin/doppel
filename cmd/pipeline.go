@@ -328,6 +328,11 @@ func readTree(root string, p Params, progress io.Writer) (tree, error) {
 	var paths []string
 	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
+			if path == root {
+				// Nothing to walk: a mistyped path must not read as an empty
+				// codebase.
+				return err
+			}
 			return nil // skip unreadable entries
 		}
 		// The root itself is exempt from the skip rules: `doppel analyze .`

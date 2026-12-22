@@ -40,16 +40,24 @@ func TestWrapSnippetAddsAClauseOnlyWhenMissing(t *testing.T) {
 	}
 }
 
-// parser.ParseSource returns (nil, nil) on a syntax error, so the empty unit
-// slice is the only signal a snippet was garbage. The command must turn that
-// into a real error rather than a report of zero matches.
-func TestWrapSnippetGarbageYieldsNoUnits(t *testing.T) {
-	units, err := parser.ParseSource("q.go", wrapSnippet([]byte("func broken( {{{"), "x"))
-	if err != nil {
-		t.Fatalf("ParseSource surfaced an error; the (nil, nil) contract changed and runQuery's empty-check may be dead: %v", err)
-	}
-	if len(units) != 0 {
-		t.Fatalf("garbage parsed into %d units", len(units))
+// A snippet that does not parse is an error, not a report of zero matches, and
+// the error names the line the caller wrote: the package clause wrapSnippet adds
+// must not shift it.
+func TestQueryRejectsUnparseableSnippet(t *testing.T) {
+	for _, tc := range []struct{ name, src, want string }{
+		{"syntax error in a bare snippet", "func ok() {}\nfunc broken( {{{\n", "query.go:2:"},
+		{"syntax error in a whole file", "package p\n\nfunc broken( {{{\n", "query.go:3:"},
+		{"syntax error in a bare struct", "type ok struct{ A, B, C int }\ntype broken struct {{{\n", "query.go:2:"},
+		{"nothing to look up", "var x = 1\n", "no function or struct declarations"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			queryCmd.SetIn(strings.NewReader(tc.src))
+			t.Cleanup(func() { queryCmd.SetIn(nil) })
+			err := runQuery(queryCmd, []string{t.TempDir()})
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("error = %v, want one containing %q", err, tc.want)
+			}
+		})
 	}
 }
 

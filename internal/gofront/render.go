@@ -41,8 +41,8 @@ import (
 // CodeUnit.Body; nothing here maps a canonical node back to a span, because
 // the clone deliberately keeps no span to map to.
 //
-// Unlike Parse, a syntax error is an error here. The file parsed when it was
-// indexed, so failing to parse now means it changed underneath the run.
+// The file parsed when it was indexed, so a syntax error here means it changed
+// underneath the run.
 func CanonicalRenders(filename string, src []byte, startLine int, name string) (tree *syntax.Node, renders []string, err error) {
 	fset := token.NewFileSet()
 	f, err := goparser.ParseFile(fset, filename, src, goparser.ParseComments)
