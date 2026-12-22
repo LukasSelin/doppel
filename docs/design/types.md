@@ -188,15 +188,16 @@ should test it.
 
 ## Fix first: a gap in today's function report
 
-Two functions with the same name in the same directory and package can never be in one build, because
-the compiler would reject the redeclaration. doppel already refuses pairs split by OS or
-architecture, but not by a custom tag such as `dedupelabels`. Of the 13 051 pairs it scores on
-prometheus, 99 are of this kind, and 74 of those are marked merge-worthy. moby has 3, hugo 2 and
-gin 1.
+When two files of one package have different build constraints and declare the same name, no build
+can hold both, so nothing in one can be merged with anything in the other. doppel refuses such pairs
+when a platform separates the files, but not when a custom tag such as `dedupelabels` does. Of the
+13 051 pairs it scores on prometheus, 299 are of this kind, and 98 of those are marked merge-worthy.
+gin has 26, moby 5 and hugo 2.
 
 Types hit the same gap: all four of gin's near-identical interface pairs are its `nomsgpack` twins.
-The fix is one more rule in `parser.SameBuildUnit` (same directory, package and name, except `init`
-and `_`). It should land on its own before phase 1, because it changes function reports.
+[#118](https://github.com/LukasSelin/doppel/pull/118) fixes it separately, and it should land before
+phase 1, because it changes function reports. The function counts elsewhere in this brief were taken
+without it.
 
 ## Decisions for you
 
@@ -207,7 +208,6 @@ and `_`). It should land on its own before phase 1, because it changes function 
    deliberate copies.
 3. **Go only to begin with?** I recommend yes. The other languages would need field extraction in
    `lexfront`, measured the way function extraction was.
-4. **Should the build-tag fix go ahead now?** I recommend yes, whatever you decide about types.
 
 ## How the numbers were taken
 
