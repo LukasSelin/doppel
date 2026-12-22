@@ -4720,8 +4720,9 @@ functions for exactly this reason, and the first version of them did not and fai
     class, against 6 of 7 leaving. chi and conc cannot judge outcomes: conc has no origin, chi
     k = 1 has 92 commits, and chi k = 2 falls below the event-cluster floor.
   - **The new-codebases study** (`examples/new-codebases.md`, `scripts/new-codebases.sh`, `task
-    new-codebases -- select|judge|summary`) is a **draft pre-registration, nothing judged**: do the
-    two published wins (doppel over dupl t=50, K-size over doppel) hold on 30 repositories outside
+    new-codebases -- select|judge|summary`) is **registered, nothing judged yet**, so its text no
+    longer changes (results and departures go in sections of their own) and it runs from a branch
+    that starts at the registering commit, never from a newer `master`: do the two published wins (doppel over dupl t=50, K-size over doppel) hold on 30 repositories outside
     the ladder, drawn from a frozen GitHub search in a hash order
     (`examples/new-codebases/frame.tsv`)? `select` applies the admission rules without reading an
     outcome (`TestAdmissionAt` counts the functions and doppel's list at T), `judge` refuses while
@@ -4731,11 +4732,11 @@ functions for exactly this reason, and the first version of them did not and fai
     sign-flip test as an interval), which is what a claim about other codebases needs. The two-level
     bootstrap first drafted was simulated and dropped: it called equal methods different in up to
     4.8% of studies against a stated 2.5%, and missed real effects more often. `TestRepoRuleRates`
-    is the simulation for the rule in use; run it before changing anything about the rule. A
+    is the simulation for the rule in use; a later study that changes the rule runs it first. A
     repository outside the ladder goes through `cost-study.sh` / `rolling-origin.sh` with `-r <url>
     -p <pin>` and is never added to `Corpora`: a rung also needs a committed example report, a CI
     fetch and a published page. Do not open an outcome file for a repository in that frame before
-    the study is registered; reading one takes it out of the study.
+    the summary has run.
   - **Plant-and-recover** (`TestPlant`, guard `DOPPEL_BENCH_PLANT=1`, `task plant`;
     `plant_test.go`, `plant_ops_test.go`) copies seeded 20-60-node donors of cobra, chi, conc, gin
     and this tree under go/ast operators whose effect is known by construction, in about 35
