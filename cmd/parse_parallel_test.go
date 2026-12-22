@@ -38,6 +38,13 @@ func TestParseAllMatchesSequential(t *testing.T) {
 		}
 		paths = append(paths, bad)
 	}
+	// A file that does not parse takes the same path: warned about, by name,
+	// and skipped.
+	broken := filepath.Join(dir, "broken.go")
+	if err := os.WriteFile(broken, []byte("package p\n\nfunc Lost( {\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	paths = append(paths, broken)
 	// parseAll is given paths in the order the walk would produce them.
 	sortPaths(paths)
 
@@ -71,8 +78,11 @@ func TestParseAllMatchesSequential(t *testing.T) {
 	if gotWarn.String() != wantWarn.String() {
 		t.Errorf("warnings differ\n got: %q\nwant: %q", gotWarn.String(), wantWarn.String())
 	}
-	if strings.Count(gotWarn.String(), "warn:") != 2 {
-		t.Errorf("expected 2 warnings, got %q", gotWarn.String())
+	if strings.Count(gotWarn.String(), "warn:") != 3 {
+		t.Errorf("expected 3 warnings, got %q", gotWarn.String())
+	}
+	if !strings.Contains(gotWarn.String(), "warn: "+broken) {
+		t.Errorf("the file with a syntax error is not named in %q", gotWarn.String())
 	}
 }
 

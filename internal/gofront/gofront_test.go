@@ -256,12 +256,17 @@ func f() string { return "a\tb" }`
 	}
 }
 
-// TestSyntaxErrorIsSkipped keeps the documented contract: an unparseable file
-// is skipped, never fatal.
-func TestSyntaxErrorIsSkipped(t *testing.T) {
+// TestSyntaxErrorIsReported keeps the contract a caller's warning rests on: an
+// unparseable file yields no functions and says why, with the position. It used
+// to yield (nil, nil), so the pipeline had nothing to warn about and dropped
+// the file from the corpus in silence.
+func TestSyntaxErrorIsReported(t *testing.T) {
 	f, err := Parse("bad.go", []byte("package p\nfunc ("))
-	if err != nil {
-		t.Errorf("want nil error, got %v", err)
+	if err == nil {
+		t.Fatal("a syntax error was swallowed")
+	}
+	if !strings.Contains(err.Error(), "bad.go:2:") {
+		t.Errorf("error %q does not say where the syntax error is", err)
 	}
 	if f != nil {
 		t.Errorf("want nil file, got %v", f)
