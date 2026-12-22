@@ -21,6 +21,10 @@
 // never blended into it: how many of the shared members agree on their type,
 // whether some function copies one into the other field by field, how many
 // methods the two types have in common, and the kind those facts add up to.
+//
+// Nothing in cmd reads this package. The struct list failed the gate set for it
+// (examples/types.md), so it is a measurement: internal/bench runs it through
+// TestTypes, and no report, query or hook shows what it finds.
 package members
 
 import (
@@ -34,9 +38,8 @@ import (
 	"github.com/LukasSelin/doppel/internal/syntax"
 )
 
-// Options are the stage's settings. None is a flag except Floor's effect on a
-// report's length: they state what the two claims "the same members" and "a
-// boundary copy" mean, and the zero value is not usable — call DefaultOptions.
+// Options state what the claims "the same members" and "a boundary copy" mean.
+// The zero value is not usable — call DefaultOptions.
 type Options struct {
 	// Floor is the member overlap a pair must reach. It is a stated guarantee
 	// and is not calibrated: two unrelated structs usually share no name at

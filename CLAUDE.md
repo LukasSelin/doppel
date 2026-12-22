@@ -127,10 +127,12 @@ internal/
   syntax/       The language-neutral IR: Kind/Role/Node/Func/File and Inspect. Imports nothing from this module
   gofront/      The Go frontend: the only package that imports go/ast. gofront.go maps *ast.File → syntax.File and runs canon; syntax_map.go is the node-for-node mapper;
                 target.go is the file's GOOS/GOARCH target set (filename suffix + //go:build), which SameBuildUnit reads;
+                types.go reads package-level structs into syntax.File.Types, field types qualified by package name;
                 render.go re-derives one function's canonical tree with a go/printer render per node, for the --label view
   lexfront/     The language-agnostic frontend: spec.go is the per-language table, lexer.go tokenizes, segment.go finds functions, build.go builds the shallow tree
   parser/       frontend.go owns the Frontend interface, the extension registry, IsTestFile and SameBuildUnit; parser.go is the neutral syntax.File → CodeUnit projection;
-                exclude.go is the walk rule cmd and bench share — DefaultExcludes, ShouldSkipDir, the per-run Excludes --exclude configures, and RelSlash, the root-relative slash path every surface and the calibration identity read; signals.go extracts the tagger's evidence channels over the IR; go_parser.go and lex_parser.go are the two registry adapters
+                exclude.go is the walk rule cmd and bench share — DefaultExcludes, ShouldSkipDir, the per-run Excludes --exclude configures, and RelSlash, the root-relative slash path every surface and the calibration identity read; signals.go extracts the tagger's evidence channels over the IR; go_parser.go and lex_parser.go are the two registry adapters;
+                types.go is TypeUnit, the struct population ParseFile returns beside the CodeUnits — measured only, see *Structs*
   canon/        Canonical Go AST shapes with a per-function rule log: canon.go + rules.go (the rule
                 set and canon.Version), alpha.go (rename), clone.go, key.go. Go-only by nature;
                 imported by gofront (to run it) and by analyzer (to name its rules)
@@ -164,6 +166,9 @@ internal/
   moves/        doppel moves' analysis, Go-only and type-checked: load.go (go list -export + go/types),
                 graph.go (the reference graph between package-level symbols, CHA dispatch edges),
                 moves.go (candidates, the helper closure, blockers), files.go (test and build-excluded files, by name)
+  members/      Pairs and families of structs by the field names they share: members.go (the score, the ranking), evidence.go
+                (twin methods, field-by-field copies, the boundary-copy kind), family.go, list.go (a family shown once).
+                Read by bench alone, see *Structs*
   snapshot/     One analysis run as comparable plain data: schema + Build, and Diff over two of them
   identity/     Matches two snapshots' functions to each other by WL bag and classifies each into one of eight classes; render.go is the text + JSON report
                 delta.go adds the pairs those changes created or dissolved; deltarender.go is the delta report's text + markdown form
@@ -248,6 +253,9 @@ is one-way and must stay so: `identity` models what happened between two runs, `
 it, and an import the other way would put a digest's byte budget inside the matcher.
 `labels` imports nothing from this module; `internal/bench` reads it and `cmd` (doppel verdict) writes
 through it, so the vocabulary a verdict is recorded in is the one a scorecard validates.
+`members` imports `parser`, `fingerprint`, `clique`, `parallel` and `syntax`, never `analyzer`: the
+diverged-copy name rule reaches it as a function value (`analyzer.ForkNames`), as the walk rule reaches `moves`.
+Only `internal/bench` imports it.
 `moves` imports nothing from this module, and only `cmd` imports it; `cmd` hands it the walk rule
 (`parser.Excludes.SkipDir`) as a function value rather than `moves` importing `parser`.
 
@@ -3752,6 +3760,28 @@ is unique because only plain functions move; both sides spell the path through `
 so the section is byte-identical under `.` and an absolute root. A move the walk did not read
 carries `Unit: -1` and is cited by `file:line`. On doppel's own tree the stage costs about a second
 on a warm build cache.
+
+## Structs — measured, not shipped
+
+`docs/design/types.md` proposes structs as a second population: scored by the field names two of them
+share (`fingerprint.WLOverlap` with every count at 1, over weights of their own), reported beside the
+function pairs and never mixed into them. Feeding types through the function pipeline as extra units was
+built first and rejected there: 83-88% of the struct pairs it called merge-worthy shared at most one field
+name, and 23-31% of the *function* pairs left the report, because every number here is corpus-relative.
+That is why a struct is a `parser.TypeUnit` and not a `CodeUnit` with a kind field.
+
+**The gate failed, so nothing ships.** Pre-registered in `examples/types.md` before kubernetes was
+unpacked: 8 of its first 20 pairs not labelled `boundary copy` had to be worth acting on, in the pair list and
+in the list that shows a family once. It read 5 and 3, and two readers who did not see the ranking agreed on
+all 28 rows. About half of the misses are versions of one kubeadm type side by side. Labelling those would not
+have saved it (5, at most 7, of 20 family rows), because the next rows are published API types that run in
+parallel, and nothing in the source says a type is published.
+
+What stays is `internal/members`, `TestTypes` (`task types`, guard `DOPPEL_BENCH_TYPES=1`), and the
+readings in `examples/labels/types/`: all agents' readings, none reviewed by a person. `cmd` reads none of it:
+`ParseFile` fills `File.Types` and `Parse` drops them, `--format json`, the text report and stderr are
+byte-identical over the ladder with and without it, and the parse stage's time on moby does not move.
+kubernetes is a development corpus now, so a changed rule needs another unread one.
 
 ## Identity matching — `doppel diff`
 

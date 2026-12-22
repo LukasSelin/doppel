@@ -113,3 +113,62 @@ conversion functions, which the population leaves out. I expect such pairs to
 arrive unlabelled and count against the gate. A rule about versioned packages
 would deal with them. Adding it now would be tuning the tool to the codebase it
 is about to be tested on, so the rule stays as the brief wrote it.
+
+## Result
+
+Read on 2026-12-22. **The gate is not met.**
+
+| List | Worth acting on, reader 1 | Reader 2 | Needed |
+| --- | --- | --- | --- |
+| Pairs | 5 of 20 | 5 of 20 | 8 |
+| Families once | 3 of 20 | 3 of 20 | 8 |
+
+The two readers gave the same answer on all 28 rows of the sheet. The readings
+are in `examples/labels/types/kubernetes.labels.json`, with reader 1's reasons.
+Both readers are agents, and a person has still to check them.
+
+kubernetes has 3 056 structs. 1 513 have three or more fields, and 3 463 pairs
+of those reach the floor.
+
+### What was worth acting on
+
+Three findings, all real:
+
+- `test/instrumentation` holds three byte-identical copies of a 14-field
+  `metric` record, in three programs that pass the same YAML between them. This
+  is three of the five pairs.
+- `iptables.Proxier` and `ipvs.Proxier` share 30 field names, and 28 pairs of
+  their methods are near copies.
+- `debug.ContainerResourceUsage` and `kubelet.ContainerResourceUsage` are the
+  same seven fields in two e2e packages, one of which could import the other.
+
+### What filled the rest
+
+| Why it is not worth acting on | Pairs | Family rows |
+| --- | --- | --- |
+| Two or more versions of one kubeadm type | 7 | 8 |
+| Types of one published API that run in parallel | 6 | 6 |
+| Other: a Win32 layout, chain names, a test server | 2 | 3 |
+
+The first row is what the pre-registration expected. It does not explain the
+result by itself.
+
+### If versions were labelled
+
+This part was done after the result and decides nothing. Setting aside every
+row that holds versions of one type, and reading on until there are 20 family
+rows again, I count 5 worth acting on, and 7 if every doubtful row counted. So
+a rule for versioned packages would remove the largest group and still miss 8.
+What takes its place is more of the second group: pairs such as
+`ReplicaSetStatus` ↔ `ReplicationControllerStatus`, whose shape a published API
+fixes. Nothing doppel reads says that a type is published.
+
+### What follows
+
+As written above: no report, query or hook surface ships, and phase 4 does not
+start. `internal/members`, `TestTypes` and the readings stay, so the question can
+be asked again. `doppel` itself reads none of them, and its output on the
+seven pinned codebases is byte-identical with and without this code.
+
+kubernetes has now been read. Any changed rule needs a different unread
+codebase for its gate.
