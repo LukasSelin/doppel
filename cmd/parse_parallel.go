@@ -8,7 +8,8 @@ import (
 	"github.com/LukasSelin/doppel/internal/parser"
 )
 
-// parseAll parses every admitted path and returns the units in path order.
+// parseAll parses every admitted path and returns the units, and the type
+// declarations beside them, in path order.
 //
 // # Order is the contract
 //
@@ -27,29 +28,30 @@ import (
 //
 // # Safety
 //
-// parser.Parse builds a token.FileSet per call and the frontend registry is
+// parser.ParseFile builds a token.FileSet per call and the frontend registry is
 // written only by package init, so nothing here is shared but the results
 // slice, which each index is written by exactly one goroutine. Verified under
 // -race over the ladder.
-func parseAll(paths []string, progress io.Writer) []parser.CodeUnit {
+func parseAll(paths []string, progress io.Writer) ([]parser.CodeUnit, []parser.TypeUnit) {
 	if len(paths) == 0 {
-		return nil
+		return nil, nil
 	}
 	type result struct {
-		units []parser.CodeUnit
-		err   error
+		file parser.File
+		err  error
 	}
 	results := make([]result, len(paths))
 
 	parallel.Blocks(len(paths), parseBlock, minFilesPerWorker, func(i int) {
-		results[i].units, results[i].err = parser.Parse(paths[i])
+		results[i].file, results[i].err = parser.ParseFile(paths[i])
 	})
 
 	n := 0
 	for i := range results {
-		n += len(results[i].units)
+		n += len(results[i].file.Units)
 	}
 	units := make([]parser.CodeUnit, 0, n)
+	var types []parser.TypeUnit
 	for i := range results {
 		if results[i].err != nil {
 			// Unreadable file or a frontend that refused it: warned and
@@ -57,9 +59,10 @@ func parseAll(paths []string, progress io.Writer) []parser.CodeUnit {
 			fmt.Fprintf(progress, "  warn: %s: %v\n", paths[i], results[i].err)
 			continue
 		}
-		units = append(units, results[i].units...)
+		units = append(units, results[i].file.Units...)
+		types = append(types, results[i].file.Types...)
 	}
-	return units
+	return units, types
 }
 
 // parseBlock is how many consecutive files a worker claims per atomic bump.

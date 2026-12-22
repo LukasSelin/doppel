@@ -1,13 +1,16 @@
 package cmd
 
 import (
+	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/LukasSelin/doppel/internal/parser"
 	"github.com/LukasSelin/doppel/internal/reporter"
 	"github.com/LukasSelin/doppel/internal/retriever"
+	"github.com/spf13/cobra"
 )
 
 func TestWrapSnippetAddsAClauseOnlyWhenMissing(t *testing.T) {
@@ -124,5 +127,49 @@ func TestIndexAppendsExtrasToTheCorpus(t *testing.T) {
 	}
 	if len(res.Docs) != len(res.Units) {
 		t.Errorf("docs (%d) not aligned with units (%d)", len(res.Docs), len(res.Units))
+	}
+}
+
+// runQueryOn runs `doppel query` over a one-file tree with the snippet on stdin.
+func runQueryOn(t *testing.T, src, snippet string) (string, error) {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "a.go"), []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	c := &cobra.Command{}
+	c.SetIn(strings.NewReader(snippet))
+	c.SetOut(&out)
+	c.SetErr(io.Discard)
+	err := runQuery(c, []string{dir})
+	return out.String(), err
+}
+
+// A struct is answered from the corpus's structs and a function from its
+// functions; a tree with no function in it can still answer for a struct.
+func TestQueryAnswersEachDeclarationFromItsOwnPopulation(t *testing.T) {
+	const structs = "package a\n\ntype Identity struct {\n\tUID, GID int\n\tSID string\n}\n"
+	const draft = "type owner struct {\n\tUID, GID int\n\tSID string\n}\n"
+
+	out, err := runQueryOn(t, structs, draft)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "#1  a.Identity  ") || !strings.Contains(out, "a.go:3\n") || strings.Contains(out, "No functions found") {
+		t.Errorf("a struct alone:\n%s", out)
+	}
+
+	both, err := runQueryOn(t, structs+"\nfunc F(a int) int { return a }\n", draft+"\nfunc G(a int) int { return a }\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fn, st := strings.Index(both, "query: query.G"), strings.Index(both, "query: query.owner — struct, 3 fields")
+	if fn != 0 || st < 0 || !strings.Contains(both[st:], "a.Identity") {
+		t.Errorf("a function and a struct:\n%s", both)
+	}
+
+	if _, err := runQueryOn(t, structs, "type broken struct {{{"); err == nil {
+		t.Error("a snippet that does not parse was answered")
 	}
 }

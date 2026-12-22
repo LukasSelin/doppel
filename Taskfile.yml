@@ -281,6 +281,16 @@ tasks:
     cmds:
       - DOPPEL_BENCH_SIZECHECK_TOP20=chi,conc,cobra,gin DOPPEL_BENCH_SIZECHECK_OUT="{{.OUT}}" go test ./internal/bench/ -run '^TestSizeCheckTop20$' -count=1 -v
 
+  types:
+    desc: "List the struct pairs of every fetched corpus beside the committed readings (EXTRA='<root>:<root>' adds trees, matched to examples/labels/types by base name; see examples/types.md)"
+    cmds:
+      - DOPPEL_BENCH_TYPES=1 DOPPEL_BENCH_TYPES_EXTRA="{{.EXTRA}}" go test ./internal/bench/ -run '^TestTypes$' -count=1 -v
+
+  lookups:
+    desc: "Look up every struct a codebase added between two releases in the older one (PAIRS='<name>=<older root>=<newer root>;…'; see examples/type-lookups.md)"
+    cmds:
+      - DOPPEL_BENCH_LOOKUPS="{{.PAIRS}}" go test ./internal/bench/ -run '^TestLookups$' -count=1 -v
+
   pages:
     desc: Build the published site into _site/, exactly as the Pages workflow does
     vars:

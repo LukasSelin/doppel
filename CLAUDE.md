@@ -55,7 +55,9 @@ The pipeline lives in `cmd/pipeline.go`, split in two: `index()` is the corpus-b
 (culture, retrieval, comparison, annotation), and `analyze()` is exactly the two in sequence — the
 split is a pure refactoring, verified byte-identical on `--format json`. `runAnalyze` in
 `cmd/analyze.go` is the CLI wrapper that supplies flags and renders, and `cmd/hook.go` is the other
-`analyze()` caller. `cmd/query.go` calls only `index()`: a lookup needs the corpus, not the report.
+`analyze()` caller. `index()` is itself `readTree()` (walk, parse, population filters) and then
+`indexUnits()`. `cmd/query.go` calls those two: a function lookup needs the corpus, not the report,
+and a struct lookup needs only `readTree()` (see *Structs*).
 
 `index()` takes `extra` units appended after the population filter — that is how a query probe
 joins the corpus. Appending before anything runs is the load-bearing choice: the call-graph
@@ -108,7 +110,8 @@ cmd/            CLI commands (Cobra).
   parse_parallel.go   parseAll: file parsing across cores, results reassembled in path order
   timing.go     DOPPEL_TIMING=1: per-stage wall clock on the progress writer
   profile.go    --cpuprofile / --memprofile, hidden persistent flags on the root command
-  query.go      doppel query: check a proposed function (a snippet on stdin) against the corpus, locality-weighted
+  query.go      doppel query: check a proposed function (a snippet on stdin) against the corpus, locality-weighted,
+                and a proposed struct against the corpus's structs by field name
   verdict.go    doppel verdict: record what was done with a pair, and why, as a label in the main checkout's .doppel/verdicts.json
   decisions.go  analyze --decisions: every retrieved pair's fate and merge-verdict gates, as JSON for labelling
   nonmerges.go  analyze --non-merges: which pairs the text and markdown lists show by kind, cut before the cap walk
@@ -126,11 +129,14 @@ cmd/            CLI commands (Cobra).
 internal/
   syntax/       The language-neutral IR: Kind/Role/Node/Func/File and Inspect. Imports nothing from this module
   gofront/      The Go frontend: the only package that imports go/ast. gofront.go maps *ast.File → syntax.File and runs canon; syntax_map.go is the node-for-node mapper;
-                target.go is the file's GOOS/GOARCH target set (filename suffix + //go:build), which SameBuildUnit reads;
+                target.go is the file's GOOS/GOARCH target set (filename suffix + //go:build) and its Variant
+                (constraint text + the names it declares), both of which SameBuildUnit reads;
+                types.go reads package-level structs into syntax.File.Types, field types qualified by package name;
                 render.go re-derives one function's canonical tree with a go/printer render per node, for the --label view
   lexfront/     The language-agnostic frontend: spec.go is the per-language table, lexer.go tokenizes, segment.go finds functions, build.go builds the shallow tree
   parser/       frontend.go owns the Frontend interface, the extension registry, IsTestFile and SameBuildUnit; parser.go is the neutral syntax.File → CodeUnit projection;
-                exclude.go is the walk rule cmd and bench share — DefaultExcludes, ShouldSkipDir, the per-run Excludes --exclude configures, and RelSlash, the root-relative slash path every surface and the calibration identity read; signals.go extracts the tagger's evidence channels over the IR; go_parser.go and lex_parser.go are the two registry adapters
+                exclude.go is the walk rule cmd and bench share — DefaultExcludes, ShouldSkipDir, the per-run Excludes --exclude configures, and RelSlash, the root-relative slash path every surface and the calibration identity read; signals.go extracts the tagger's evidence channels over the IR; go_parser.go and lex_parser.go are the two registry adapters;
+                types.go is TypeUnit, the struct population ParseFile returns beside the CodeUnits, see *Structs*
   canon/        Canonical Go AST shapes with a per-function rule log: canon.go + rules.go (the rule
                 set and canon.Version), alpha.go (rename), clone.go, key.go. Go-only by nature;
                 imported by gofront (to run it) and by analyzer (to name its rules)
@@ -164,6 +170,9 @@ internal/
   moves/        doppel moves' analysis, Go-only and type-checked: load.go (go list -export + go/types),
                 graph.go (the reference graph between package-level symbols, CHA dispatch edges),
                 moves.go (candidates, the helper closure, blockers), files.go (test and build-excluded files, by name)
+  members/      Pairs and families of structs by the field names they share: members.go (the score, the ranking), evidence.go
+                (twin methods, field-by-field copies, the boundary-copy kind), family.go, list.go (a family shown once):
+                read by bench alone. lookup.go is one struct against a corpus, for `doppel query`. See *Structs*
   snapshot/     One analysis run as comparable plain data: schema + Build, and Diff over two of them
   identity/     Matches two snapshots' functions to each other by WL bag and classifies each into one of eight classes; render.go is the text + JSON report
                 delta.go adds the pairs those changes created or dissolved; deltarender.go is the delta report's text + markdown form
@@ -250,6 +259,9 @@ is one-way and must stay so: `identity` models what happened between two runs, `
 it, and an import the other way would put a digest's byte budget inside the matcher.
 `labels` imports nothing from this module; `internal/bench` reads it and `cmd` (doppel verdict) writes
 through it, so the vocabulary a verdict is recorded in is the one a scorecard validates.
+`members` imports `parser`, `fingerprint`, `clique`, `parallel` and `syntax`, never `analyzer`: the
+diverged-copy name rule reaches it as a function value (`analyzer.ForkNames`), as the walk rule reaches `moves`.
+`internal/bench` imports it, and `cmd` and `reporter` for the struct lookup alone.
 `moves` imports nothing from this module, and only `cmd` imports it; `cmd` hands it the walk rule
 (`parser.Excludes.SkipDir`) as a function value rather than `moves` importing `parser`.
 
@@ -364,8 +376,8 @@ doppel ontology --defs                                # print the vocabulary and
 
 ### Before implementing: look for near candidates
 
-This repo eats its own cooking. **Before writing a new function, run `doppel query` on a draft of
-it** and read what already exists; the shared helpers listed under *Module layout* were all found
+This repo eats its own cooking. **Before writing a new function or struct, run `doppel query` on a
+draft of it** and read what already exists; the shared helpers listed under *Module layout* were all found
 as clones doppel had of itself, and the cheapest one to fix is the one never written.
 
 ```bash
@@ -2838,10 +2850,9 @@ Three properties are deliberate. **It refuses the pair, never the population**: 
 code the repository maintains, so they stay in every corpus statistic — unlike `--tests`, which
 picks a population. **Non-platform tags are free and read permissively**: a port counts when
 *some* assignment of `purego`, `cgo`, `go1.N` or a custom tag satisfies the constraint there, so
-`amd64 && !purego` against `!amd64 || purego` both reach amd64 and are still paired. That is the
-only error available, and it is the old behaviour; the exact joint-satisfiability check would
-be per pair rather than per unit, and past eight free tags a constraint is treated as
-satisfiable everywhere. **It reaches every place `SameBuildUnit` does**: the pipeline's pair
+`amd64 && !purego` against `!amd64 || purego` both reach amd64. The target set therefore cannot
+tell those two apart, and the declarations do (next paragraph); past eight free tags a constraint
+is treated as satisfiable everywhere. **It reaches every place `SameBuildUnit` does**: the pipeline's pair
 materialisation (a separate `cross build-target pairs dropped` stderr line, printed only when
 non-zero), the calibration null, the bench harness, and family edge completion — which never
 checked `SameBuildUnit` before, so completion could hand back a test/prod edge under
@@ -2853,6 +2864,35 @@ and all of the top five families, none of them mergeable. Measured on the ladder
 darwin/freebsd-386 file, giving way to `addBuckets ↔ kahanAddBuckets`); moby's calibrated
 struct-min moves 0.31 → 0.30 because the null no longer samples unmergeable pairs; hugo, gin,
 cobra, chi and conc are byte-identical on `--format json` apart from the build string.
+
+**Files chosen by a custom tag are told apart by what they declare** (`parser.alternatives`, inside
+`CoBuildable`). Two files of one package under different constraints that declare the same name are
+alternatives: Go rejects the second declaration, so no build holds both, and no pair across them can
+be merged. `syntax.File.Variant` carries the evidence, nil for a file every build includes: the
+constraint text, and the package-level names (funcs, types, vars, consts, methods as `Type.Method`,
+never `init` or `_`). Every unit of a file shares one. It is a file-level answer on purpose.
+Refusing only same-named pairs was the first design, and on prometheus it caught 99 pairs of 299.
+
+- **Declarations, not tag logic.** Solving the two constraints jointly reads as the exact check and
+  is the weaker one: prometheus's `dedupelabels` and `slicelabels` files, and gin's `go_json`,
+  `jsoniter` and `sonic` backends, exclude each other only by convention, and nothing in their tags
+  says so. Tag logic found 218 of prometheus's 299 and 12 of gin's 26. It also found 4 on prometheus
+  that share no declaration (`labels_stringlabels.go` against `sharding.go`), which are still paired.
+- **Consts and types count.** gin's JSON backends name their types and methods apart, and the one
+  name all four declare is a const, `Package`. Function names alone miss all 25 of those pairs.
+- **The constraints must differ by a tag no port decides.** Otherwise a shared name is not a choice:
+  a function declared twice by mistake (which is what a half-finished edit looks like, and the
+  post-edit hook must still say so), two standalone programs under `//go:build ignore`, or two
+  platform files that do meet somewhere (moby's `debugtrap_unix.go` and `debugtrap_unsupported.go`
+  both build on netbsd). Those stay paired. A condition `Targets` fully expresses is recorded as an
+  empty constraint, so `//go:build linux` and a `_linux.go` suffix read as the same one.
+
+Measured against the build before it: prometheus loses 299 scored pairs (98 merge-worthy), gin 26
+(all merge-worthy), moby 5, hugo 2 (1), and every one crosses two such files. No surviving pair
+changed a number. gin's calibrated struct-min moved 0.49 → 0.48, because the null stopped sampling
+those pairs, and that admits 74 others. cobra, chi, conc and doppel's own tree are byte-identical.
+No rung's default top 20 changed; the family census did (prometheus 936 → 907, gin 32 → 26). A moby
+run costs the same.
 
 **Scope is an extension allowlist, never a content heuristic.** A file is in the corpus because
 a frontend claims its extension and `--languages` admits that language. Prose, markdown, config
@@ -3744,6 +3784,46 @@ is unique because only plain functions move; both sides spell the path through `
 so the section is byte-identical under `.` and an absolute root. A move the walk did not read
 carries `Unit: -1` and is cited by `file:line`. On doppel's own tree the stage costs about a second
 on a warm build cache.
+
+## Structs — a lookup, not a list
+
+`docs/design/types.md` proposes structs as a second population: scored by the field names two of them
+share (`fingerprint.WLOverlap` with every count at 1, over weights of their own), reported beside the
+function pairs and never mixed into them. Feeding types through the function pipeline as extra units was
+built first and rejected there: 83-88% of the struct pairs it called merge-worthy shared at most one field
+name, and 23-31% of the *function* pairs left the report, because every number here is corpus-relative.
+That is why a struct is a `parser.TypeUnit` and not a `CodeUnit` with a kind field.
+
+**The list failed its gate, so no report or hook shows structs.** Pre-registered in `examples/types.md` before kubernetes was
+unpacked: 8 of its first 20 pairs not labelled `boundary copy` had to be worth acting on, in the pair list and
+in the list that shows a family once. It read 5 and 3, and two readers who did not see the ranking agreed on
+all 28 rows. About half of the misses are versions of one kubeadm type side by side. Labelling those would not
+have saved it (5, at most 7, of 20 family rows), because the next rows are published API types that run in
+parallel, and nothing in the source says a type is published.
+
+What stays of the list is `members.Build`, `TestTypes` (`task types`, guard `DOPPEL_BENCH_TYPES=1`), and the
+readings in `examples/labels/types/`: all agents' readings, none reviewed by a person.
+
+**`doppel query` answers for a struct, and that is the only surface.** The owner chose it after the list
+failed, and it has its own gate in `examples/type-lookups.md`. `members.NewLookup` scores the draft
+against every struct at the same 0.50 floor, with the draft counted into the name weights as a function
+probe is. Two rules are its own. It adds one declaration with a name nothing else has, because a name
+every struct carries weighs `ln(N/N) = 0` and an exact copy of a tree's only struct would read 0/0.
+And more than `Options.Convention` (10) matches is answered as a habit of the codebase and not as
+something to reuse: every Kubernetes list type is `TypeMeta`, `ListMeta`, `Items`. It refuses no match
+for being in a test or behind a build tag, since `--tests` already chose the population.
+
+**Measured by replay** (`TestLookups`, `task lookups`, guard `DOPPEL_BENCH_LOOKUPS`): every struct a
+codebase added between two releases is looked up in the older one. Over telegraf, nomad, consul, argo-cd
+and cilium, pre-registered before they were unpacked, two readers found 29 and 27 of 44 first answers
+worth having (half was needed) and 22 and 20 of them worth reusing. It answers for about 1 new struct in
+17. At 0.70 overlap and over it was about 8 in 10, below that 4 in 10; that split was read after the
+result, so the floor did not move. All five are read now, so a changed rule needs others. The post-edit
+hook does not look structs up: it interrupts somebody who did not ask, which this did not test.
+
+`analyze` and the hooks read none of it. `parseAll` hands the declarations back beside the functions and
+`index()` drops them, and `--format json`, the text report, stderr and every function lookup are
+byte-identical over the ladder with and without it.
 
 ## Identity matching — `doppel diff`
 

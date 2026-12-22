@@ -290,34 +290,27 @@ func progressOr(w io.Writer) io.Writer {
 	return w
 }
 
-// index runs the corpus-building prefix of the pipeline: walk, parse, filter,
-// tag, corpus IC, call graph, concept docs. It is everything a lookup needs
-// and nothing a report does — no retrieval, no comparator, no culture.
-//
-// extra units are appended to the corpus before tagging, which is how a query
-// probe joins: the call-graph resolver hands it resolved callees, mapper
-// classifies its role against the same thresholds as everyone, and every
-// corpus statistic sees it. The statistics therefore differ from a plain
-// analyze by exactly the extras' own contribution, which is the honest way
-// to ask how a proposed function would sit in this corpus.
-func index(root string, p Params, progress io.Writer, extra []parser.CodeUnit) (Result, error) {
-	progress = progressOr(progress)
-	timer := newStageTimer(progress)
-	res := Result{Root: root, Params: p,
-		TagCounts:   map[ontology.TermID]int{},
-		ConceptMass: map[ontology.TermID]float64{},
-	}
+// tree is what one walk of a repository reads under the run's population
+// filters: its functions, and its type declarations beside them.
+type tree struct {
+	units []parser.CodeUnit
+	types []parser.TypeUnit
+}
 
+// readTree walks root, parses every admitted file and applies the population
+// filters. It is all that a struct lookup needs; index builds the corpus
+// statistics on top of it.
+func readTree(root string, p Params, progress io.Writer) (tree, error) {
 	if err := validateMode("tests", p.TestsMode); err != nil {
-		return res, err
+		return tree{}, err
 	}
 	if err := validateMode("generated", p.Generated); err != nil {
-		return res, err
+		return tree{}, err
 	}
 
 	sel, unknown := parser.NewSelection(p.Languages)
 	if len(unknown) > 0 {
-		return res, fmt.Errorf("unknown languages %v: doppel has frontends for %v", unknown, parser.Languages())
+		return tree{}, fmt.Errorf("unknown languages %v: doppel has frontends for %v", unknown, parser.Languages())
 	}
 	// Rejected here, before a file is read, for the same reason an unknown
 	// language is: a walk rule that silently matched nothing would change the
@@ -325,7 +318,7 @@ func index(root string, p Params, progress io.Writer, extra []parser.CodeUnit) (
 	// corpus it was.
 	exc, err := parser.NewExcludes(p.Exclude)
 	if err != nil {
-		return res, err
+		return tree{}, err
 	}
 
 	fmt.Fprintf(progress, "Scanning %s ...\n", root)
@@ -356,9 +349,9 @@ func index(root string, p Params, progress io.Writer, extra []parser.CodeUnit) (
 		return nil
 	})
 	if err != nil {
-		return res, fmt.Errorf("walk %s: %w", root, err)
+		return tree{}, fmt.Errorf("walk %s: %w", root, err)
 	}
-	units := parseAll(paths, progress)
+	units, types := parseAll(paths, progress)
 
 	// Population filters, applied before any corpus statistic exists: IC,
 	// dfs, culture, habitats, and arenas all model exactly the population
@@ -368,17 +361,49 @@ func index(root string, p Params, progress io.Writer, extra []parser.CodeUnit) (
 	// not part of the code anyone maintains by hand.
 	units = filterTestUnits(units, p.TestsMode)
 	units = filterGeneratedUnits(units, p.Generated)
-	// Extras join after the population filter: a probe is part of whatever
-	// population was chosen, not a reason to change it.
-	units = append(units, extra...)
-	res.Units = units
-	timer.mark("walk + parse")
+	types = filterByMode(types, p.TestsMode, parser.IsTestType)
+	types = filterByMode(types, p.Generated, func(t parser.TypeUnit) bool { return t.Generated })
+	return tree{units: units, types: types}, nil
+}
 
+// index runs the corpus-building prefix of the pipeline: walk, parse, filter,
+// tag, corpus IC, call graph, concept docs. It is everything a lookup needs
+// and nothing a report does — no retrieval, no comparator, no culture.
+//
+// extra units are appended to the corpus before tagging, which is how a query
+// probe joins: the call-graph resolver hands it resolved callees, mapper
+// classifies its role against the same thresholds as everyone, and every
+// corpus statistic sees it. The statistics therefore differ from a plain
+// analyze by exactly the extras' own contribution, which is the honest way
+// to ask how a proposed function would sit in this corpus.
+func index(root string, p Params, progress io.Writer, extra []parser.CodeUnit) (Result, error) {
+	progress = progressOr(progress)
+	timer := newStageTimer(progress)
+	read, err := readTree(root, p, progress)
+	if err != nil {
+		return Result{Root: root, Params: p}, err
+	}
+	// Extras join after the population filter: a probe is part of whatever
+	// population was chosen, not a reason to change it. The type declarations
+	// go no further: every number below is relative to the functions a run
+	// reads, so types are a population of their own.
+	units := append(read.units, extra...)
+	timer.mark("walk + parse")
+	return indexUnits(root, p, progress, timer, units), nil
+}
+
+// indexUnits is index over functions already read: `doppel query` reads the
+// tree itself when the snippet declares both a function and a struct.
+func indexUnits(root string, p Params, progress io.Writer, timer *stageTimer, units []parser.CodeUnit) Result {
+	res := Result{Root: root, Params: p, Units: units,
+		TagCounts:   map[ontology.TermID]int{},
+		ConceptMass: map[ontology.TermID]float64{},
+	}
 	if len(units) == 0 {
 		// An empty corpus is not an error, and it is not this function's job
 		// to decide what to say about it: the text report prints a line, the
 		// JSON report emits an empty snapshot, the hook stays silent.
-		return res, nil
+		return res
 	}
 
 	// Corpus surprisal of the Weisfeiler-Lehman structural labels: ln(N/df)
@@ -476,7 +501,7 @@ func index(root string, p Params, progress io.Writer, extra []parser.CodeUnit) (
 	timer.mark("concept docs")
 	timer.total("index total")
 
-	return res, nil
+	return res
 }
 
 // finishAnalyze is the reporting tail of the pipeline: culture modeling,
@@ -578,8 +603,9 @@ func finishAnalyze(res Result, p Params, progress io.Writer) (Result, error) {
 		// languages, one step further out: they do not compare on shape,
 		// and merging them is not a thing anyone could do. Only reachable
 		// under --tests include, or in a mixed-language corpus. Nor are two
-		// files no build compiles together (`_amd64.go` / `_arm64.go`),
-		// counted apart because that one fires on a default run.
+		// files no build compiles together (`_amd64.go` / `_arm64.go`, or
+		// two implementations behind a custom tag), counted apart because
+		// that one fires on a default run.
 		if !parser.SameBuildUnit(units[c.AIdx], units[c.BIdx]) {
 			reason := dropCrossBuildTarget
 			if parser.CoBuildable(units[c.AIdx], units[c.BIdx]) {

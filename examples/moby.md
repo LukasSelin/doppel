@@ -9,7 +9,7 @@ container engine; a decade of accretion across daemon, API, and plugin layers
 | Corpus | [moby](https://github.com/moby/moby) |
 | Pinned at | `v28.5.2` (`89c5e8fd66634b6128fc4c0e6f1236e2540e46e0`) |
 | Project since | 2013 |
-| doppel | `d3131e7` |
+| doppel | `9b5205c` |
 | Command | `doppel analyze . --tests exclude --moves=false --top 10` |
 
 Run from the corpus root, so every path below is corpus-relative.
@@ -29,10 +29,10 @@ Found 7658 functions. Retrieving candidates...
 Retrieval: shape 10461, concept 23745, call 12470 -> 41375 unique pairs
   concept-only 50.7%  call-only 21.3%  suppressed-shape functions: 11  large identity buckets: 2  surviving labels: 34353
   23 cross test/prod pairs dropped
-  1809 cross build-target pairs dropped (no build compiles both files)
-Running structural comparison on 39543 pairs...
-  Concept views: 2956 of 39543 compared pairs disagree with the taxonomy (429 vocabulary the tree misses, 2527 kinship the vocabularies lack)
-  18806 pairs remain after struct-min=0.30 filter
+  1815 cross build-target pairs dropped (no build compiles both files)
+Running structural comparison on 39537 pairs...
+  Concept views: 2956 of 39537 compared pairs disagree with the taxonomy (429 vocabulary the tree misses, 2527 kinship the vocabularies lack)
+  18801 pairs remain after struct-min=0.30 filter
 Culture: 488 concepts modeled, 3272 associations, 897 unusual realizations
 Habitats: 167 modeled, 69 misfits (95 excused by subsystem), 59 subsystems; most uniform checker (norm 0.97), most diverse suite (norm 0.58)
 Conventions: strongest nl.manager+nl.ns (0.98), loosest aSpace.allocated+netiputil.PrefixCompare (0.16)
@@ -764,7 +764,7 @@ _155 further packages are modeled and not drawn._ Most uniform is `checker` (nor
 
 Three channels propose candidates independently — shared rare *structure*, shared *concepts*, shared *calls* — and their union is what gets compared. This run: **41375 candidate pairs** (shape 10461, concept 23745, call 12470), of which 21% arrived on call evidence alone and 51% on concept evidence alone. A pair sharing none of the three is never compared, however alike it looks.
 
-The concept signal on each compared pair is read three ways — what the taxonomy asserts, what this corpus's frequencies say, and what the two sides' learned vocabularies share with no tree in between. On **2956 of 39543** pairs the taxonomy and the vocabularies differ by at least 0.50: 429 where the vocabularies agree and the tree cannot see it, 2527 where the tree asserts a kinship the vocabularies lack. Each such pair carries a `concept views` line saying which.
+The concept signal on each compared pair is read three ways — what the taxonomy asserts, what this corpus's frequencies say, and what the two sides' learned vocabularies share with no tree in between. On **2956 of 39537** pairs the taxonomy and the vocabularies differ by at least 0.50: 429 where the vocabularies agree and the tree cannot see it, 2527 where the tree asserts a kinship the vocabularies lack. Each such pair carries a `concept views` line saying which.
 
 Each function is also an arena where its candidate concepts compete for its evidence. 7320 functions reached an equilibrium: **4522** settled on a single concept, **2795** on a coalition, **0** hold concepts this corpus says do not go together.
 
@@ -931,7 +931,7 @@ A row marked _no near-duplicate_ appears in no reported pair: nothing else in th
 
 ---
 
-_Not listed: 1 pair that would have ranked here (mirror operations 1) and 11236 below it, which doppel reads as something other than a merge. `--non-merges include` lists every pair._
+_Not listed: 1 pair that would have ranked here (mirror operations 1) and 11231 below it, which doppel reads as something other than a merge. `--non-merges include` lists every pair._
 
 ## Match #1 — Code-shape: `0.9129`
 

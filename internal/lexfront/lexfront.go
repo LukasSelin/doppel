@@ -43,6 +43,9 @@ func Parse(sp Spec, path string, src []byte) (*syntax.File, error) {
 		Lang:      sp.Lang,
 		Generated: isGenerated(src),
 		Imports:   imports(toks, sp),
+		// No type is read lexically: saying so keeps "no structs" and "structs
+		// nobody looked for" apart.
+		TypesUnread: true,
 	}
 
 	b := &builder{toks: toks, sp: sp}
