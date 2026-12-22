@@ -1,0 +1,28 @@
+{
+  "corpus": "doppel 0e1b1b8",
+  "reviewed": "2026-12-22, one agent's reading; not reviewed by a person",
+  "population": "exclude",
+  "tree": "0e1b1b83d378e7ee726b15b891b2f868bee5f62d",
+  "labels": [
+    {"a":"reporter.CorpusMetrics","b":"snapshot.CorpusMetrics","aFile":"internal/reporter/overview.go","bFile":"internal/snapshot/snapshot.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #1"},
+    {"a":"dashboard.ChangeRow","b":"identity.Change","aFile":"internal/dashboard/timeline.go","bFile":"internal/identity/identity.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #2"},
+    {"a":"dashboard.PairRow","b":"identity.PairChange","aFile":"internal/dashboard/timeline.go","bFile":"internal/identity/delta.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #3"},
+    {"a":"moves.Move","b":"reporter.MoveRow","aFile":"internal/moves/moves.go","bFile":"internal/reporter/moves.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #4"},
+    {"a":"dashboard.Move","b":"reporter.MoveRow","aFile":"internal/dashboard/payload.go","bFile":"internal/reporter/moves.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #5"},
+    {"a":"analyzer.SharedChain","b":"retriever.SharedLabel","aFile":"internal/analyzer/similarity.go","bFile":"internal/retriever/shape.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #6"},
+    {"a":"analyzer.Retrieval","b":"retriever.Candidate","aFile":"internal/analyzer/similarity.go","bFile":"internal/retriever/retriever.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #7"},
+    {"a":"fingerprint.LabelCount","b":"retriever.survLabel","aFile":"internal/fingerprint/wl.go","bFile":"internal/retriever/shape.go","class":"merge","note":"docs/design/types.md appendix, doppel #8"},
+    {"a":"dashboard.TrackStop","b":"identity.TrackPoint","aFile":"internal/dashboard/timeline.go","bFile":"internal/identity/series.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #9"},
+    {"a":"cmd.Params","b":"snapshot.Params","aFile":"cmd/pipeline.go","bFile":"internal/snapshot/snapshot.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #10"},
+    {"a":"retriever.callIndex","b":"retriever.shapeIndex","aFile":"internal/retriever/calls.go","bFile":"internal/retriever/shape.go","class":"merge","note":"docs/design/types.md appendix, doppel #11"},
+    {"a":"family.Family","b":"reporter.FamilyJSON","aFile":"internal/family/family.go","bFile":"internal/reporter/family.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #12"},
+    {"a":"dashboard.Move","b":"moves.Move","aFile":"internal/dashboard/payload.go","bFile":"internal/moves/moves.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #13"},
+    {"a":"dashboard.AuditUnit","b":"reporter.MemberJSON","aFile":"internal/dashboard/audit.go","bFile":"internal/reporter/family.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #14"},
+    {"a":"main.handLabel","b":"main.outLabel","aFile":"scripts/historylabel/main.go","bFile":"scripts/historylabel/main.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #15"},
+    {"a":"identity.Function","b":"snapshot.Unit","aFile":"internal/identity/identity.go","bFile":"internal/snapshot/snapshot.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #16"},
+    {"a":"family.Stats","b":"reporter.FamiliesJSON","aFile":"internal/family/family.go","bFile":"internal/reporter/family.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #17"},
+    {"a":"labels.File","b":"main.outFile","aFile":"internal/labels/labels.go","bFile":"scripts/historylabel/main.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #18"},
+    {"a":"dashboard.Family","b":"family.Family","aFile":"internal/dashboard/payload.go","bFile":"internal/family/family.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, doppel #19"},
+    {"a":"dashboard.AuditBounds","b":"dashboard.TimelineBounds","aFile":"internal/dashboard/audit.go","bFile":"internal/dashboard/timeline.go","class":"merge","note":"docs/design/types.md appendix, doppel #20"}
+  ]
+}

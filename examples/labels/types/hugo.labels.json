@@ -1,0 +1,27 @@
+{
+  "corpus": "hugo v0.165.0",
+  "reviewed": "2026-12-22, one agent's reading; not reviewed by a person",
+  "population": "exclude",
+  "labels": [
+    {"a":"pagemeta.DatesStrings","b":"pagemeta.Dates","aFile":"resources/page/pagemeta/page_frontmatter.go","bFile":"resources/page/pagemeta/page_frontmatter.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, hugo #1"},
+    {"a":"pagemeta.DatesStrings","b":"pagemeta.FrontmatterConfig","aFile":"resources/page/pagemeta/page_frontmatter.go","bFile":"resources/page/pagemeta/page_frontmatter.go","class":"false_positive","note":"docs/design/types.md appendix, hugo #2"},
+    {"a":"pagemeta.Dates","b":"pagemeta.FrontmatterConfig","aFile":"resources/page/pagemeta/page_frontmatter.go","bFile":"resources/page/pagemeta/page_frontmatter.go","class":"false_positive","note":"docs/design/types.md appendix, hugo #3"},
+    {"a":"warpc.AvifInput","b":"warpc.WebpInput","aFile":"internal/warpc/avif.go","bFile":"internal/warpc/webp.go","class":"merge","note":"docs/design/types.md appendix, hugo #4"},
+    {"a":"modules.goModuleOrigin","b":"modules.ModuleOrigin","aFile":"modules/client.go","bFile":"modules/module.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, hugo #5"},
+    {"a":"privacy.Vimeo","b":"privacy.X","aFile":"config/privacy/privacyConfig.go","bFile":"config/privacy/privacyConfig.go","class":"false_positive","note":"docs/design/types.md appendix, hugo #6"},
+    {"a":"hugolib.pageForShortcode","b":"hugolib.pageForRenderHooks","aFile":"hugolib/shortcode_page.go","bFile":"hugolib/shortcode_page.go","class":"merge","note":"docs/design/types.md appendix, hugo #7"},
+    {"a":"parse.IdentifierNode","b":"parse.VariableNode","aFile":"tpl/internal/go_templates/texttemplate/parse/node.go","bFile":"tpl/internal/go_templates/texttemplate/parse/node.go","class":"false_positive","note":"docs/design/types.md appendix, hugo #8"},
+    {"a":"parse.IdentifierNode","b":"parse.FieldNode","aFile":"tpl/internal/go_templates/texttemplate/parse/node.go","bFile":"tpl/internal/go_templates/texttemplate/parse/node.go","class":"false_positive","note":"docs/design/types.md appendix, hugo #9"},
+    {"a":"parse.VariableNode","b":"parse.FieldNode","aFile":"tpl/internal/go_templates/texttemplate/parse/node.go","bFile":"tpl/internal/go_templates/texttemplate/parse/node.go","class":"false_positive","note":"docs/design/types.md appendix, hugo #10"},
+    {"a":"parse.ActionNode","b":"parse.TemplateNode","aFile":"tpl/internal/go_templates/texttemplate/parse/node.go","bFile":"tpl/internal/go_templates/texttemplate/parse/node.go","class":"false_positive","note":"docs/design/types.md appendix, hugo #11"},
+    {"a":"warpc.CommonImageProcessingParams","b":"warpc.AnimatedImage","aFile":"internal/warpc/webp.go","bFile":"internal/warpc/webp.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, hugo #12"},
+    {"a":"parse.TextNode","b":"parse.CommentNode","aFile":"tpl/internal/go_templates/texttemplate/parse/node.go","bFile":"tpl/internal/go_templates/texttemplate/parse/node.go","class":"false_positive","note":"docs/design/types.md appendix, hugo #13"},
+    {"a":"parse.elseNode","b":"parse.BreakNode","aFile":"tpl/internal/go_templates/texttemplate/parse/node.go","bFile":"tpl/internal/go_templates/texttemplate/parse/node.go","class":"false_positive","note":"docs/design/types.md appendix, hugo #14"},
+    {"a":"parse.elseNode","b":"parse.ContinueNode","aFile":"tpl/internal/go_templates/texttemplate/parse/node.go","bFile":"tpl/internal/go_templates/texttemplate/parse/node.go","class":"false_positive","note":"docs/design/types.md appendix, hugo #15"},
+    {"a":"parse.BreakNode","b":"parse.ContinueNode","aFile":"tpl/internal/go_templates/texttemplate/parse/node.go","bFile":"tpl/internal/go_templates/texttemplate/parse/node.go","class":"false_positive","note":"docs/design/types.md appendix, hugo #16"},
+    {"a":"pagesfromdata.BuildInfo","b":"pagesfromdata.BuildState","aFile":"hugolib/pagesfromdata/pagesfromgotmpl.go","bFile":"hugolib/pagesfromdata/pagesfromgotmpl.go","class":"merge","note":"docs/design/types.md appendix, hugo #17"},
+    {"a":"hugofs.componentFsDir","b":"hugofs.rootMappingDir","aFile":"hugofs/component_fs.go","bFile":"hugofs/rootmapping_fs.go","class":"false_positive","note":"docs/design/types.md appendix, hugo #18"},
+    {"a":"sitesmatrix.IntSets","b":"sitesmatrix.StringSlices","aFile":"hugolib/sitesmatrix/vectorstores.go","bFile":"hugolib/sitesmatrix/vectorstores.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, hugo #19"},
+    {"a":"parse.DotNode","b":"parse.NilNode","aFile":"tpl/internal/go_templates/texttemplate/parse/node.go","bFile":"tpl/internal/go_templates/texttemplate/parse/node.go","class":"false_positive","note":"docs/design/types.md appendix, hugo #20"}
+  ]
+}

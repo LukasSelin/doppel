@@ -64,7 +64,7 @@ func TestParseAllMatchesSequential(t *testing.T) {
 	}
 
 	var gotWarn bytes.Buffer
-	got := parseAll(paths, &gotWarn)
+	got, _ := parseAll(paths, &gotWarn)
 
 	if len(got) != len(want) {
 		t.Fatalf("parseAll returned %d units, sequential parse returned %d", len(got), len(want))

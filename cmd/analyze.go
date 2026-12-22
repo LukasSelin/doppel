@@ -562,17 +562,7 @@ func isTestUnit(u parser.CodeUnit) bool {
 // filterTestUnits applies the --tests population policy. Filtering preserves
 // slice order, so downstream positional alignment is untouched.
 func filterTestUnits(units []parser.CodeUnit, mode string) []parser.CodeUnit {
-	if mode == "include" {
-		return units
-	}
-	keepTests := mode == "only"
-	kept := units[:0]
-	for _, u := range units {
-		if isTestUnit(u) == keepTests {
-			kept = append(kept, u)
-		}
-	}
-	return kept
+	return filterByMode(units, mode, isTestUnit)
 }
 
 // filterGeneratedUnits applies the --generated population policy, keyed on
@@ -582,14 +572,19 @@ func filterTestUnits(units []parser.CodeUnit, mode string) []parser.CodeUnit {
 // and, left in, owns the top of every large corpus's report (moby's entire
 // top ten was protobuf Unmarshal methods).
 func filterGeneratedUnits(units []parser.CodeUnit, mode string) []parser.CodeUnit {
+	return filterByMode(units, mode, func(u parser.CodeUnit) bool { return u.Generated })
+}
+
+// filterByMode is what include, exclude and only mean, for functions and type
+// declarations alike: everything, what is not, or what is. It reuses xs.
+func filterByMode[T any](xs []T, mode string, is func(T) bool) []T {
 	if mode == "include" {
-		return units
+		return xs
 	}
-	keepGenerated := mode == "only"
-	kept := units[:0]
-	for _, u := range units {
-		if u.Generated == keepGenerated {
-			kept = append(kept, u)
+	kept := xs[:0]
+	for _, x := range xs {
+		if is(x) == (mode == "only") {
+			kept = append(kept, x)
 		}
 	}
 	return kept

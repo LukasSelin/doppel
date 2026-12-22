@@ -40,6 +40,17 @@ func stemPair(x, y string) (string, bool) {
 	return s, true
 }
 
+// ForkNames is the diverged-copy name rule for two declared names on their
+// own, for a declaration that is not a function: they share a stem, and are
+// not one word and its opposite (oldState beside newState is two sides of one
+// comparison, see forkAt).
+func ForkNames(x, y string) (string, bool) {
+	if oppositeNames(x, y) {
+		return "", false
+	}
+	return stemPair(x, y)
+}
+
 // stem strips version markers to a fixed point. Each round tries, in order:
 // a trailing underscore, a trailing bare digit run, a trailing v/V-digit
 // version, a suffix marker, a prefix marker, a leading underscore. Every

@@ -54,10 +54,18 @@ func qualifiedName(u parser.CodeUnit) string {
 // the labels the harness scores were reviewed against hand-written code, and
 // generated clones would drown exactly the rankings they certify.
 func Load(root string, pop Population) ([]parser.CodeUnit, error) {
+	units, _, err := LoadAll(root, pop)
+	return units, err
+}
+
+// LoadAll is Load with the corpus's type declarations beside its functions,
+// under the same population rules.
+func LoadAll(root string, pop Population) ([]parser.CodeUnit, []parser.TypeUnit, error) {
 	if !pop.valid() {
-		return nil, fmt.Errorf("invalid population %q", pop)
+		return nil, nil, fmt.Errorf("invalid population %q", pop)
 	}
 	var units []parser.CodeUnit
+	var types []parser.TypeUnit
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
@@ -68,28 +76,33 @@ func Load(root string, pop Population) ([]parser.CodeUnit, error) {
 			}
 			return nil
 		}
-		parsed, err := parser.Parse(path)
+		parsed, err := parser.ParseFile(path)
 		if err != nil {
 			return nil
 		}
-		units = append(units, parsed...)
+		units = append(units, parsed.Units...)
+		types = append(types, parsed.Types...)
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	admits := func(generated, test bool) bool {
+		return !generated && (pop == PopInclude || test == (pop == PopOnly))
 	}
 	kept := units[:0]
-	keepTests := pop == PopOnly
 	for _, u := range units {
-		if u.Generated {
-			continue
+		if admits(u.Generated, isTest(u)) {
+			kept = append(kept, u)
 		}
-		if pop != PopInclude && isTest(u) != keepTests {
-			continue
-		}
-		kept = append(kept, u)
 	}
-	return kept, nil
+	keptTypes := types[:0]
+	for _, t := range types {
+		if admits(t.Generated, parser.IsTestType(t)) {
+			keptTypes = append(keptTypes, t)
+		}
+	}
+	return kept, keptTypes, nil
 }
 
 // Run holds one corpus's intermediate pipeline state. Every field is filled
