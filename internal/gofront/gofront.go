@@ -75,6 +75,7 @@ func Parse(filename string, src []byte) (*syntax.File, error) {
 		Generated: ast.IsGenerated(f),
 		Imports:   goImports(f),
 		Targets:   Targets(filename, f),
+		Variant:   variant(filename, f),
 		Types:     typeDecls(fset, f),
 	}
 

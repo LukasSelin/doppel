@@ -4,7 +4,10 @@ import (
 	"go/ast"
 	"go/build/constraint"
 	"path/filepath"
+	"sort"
 	"strings"
+
+	"github.com/LukasSelin/doppel/internal/syntax"
 )
 
 // Targets is the set of ports a Go file can be compiled for, as a bitset
@@ -16,9 +19,9 @@ import (
 // Tags other than GOOS, GOARCH and unix (cgo, purego, go1.N, custom tags)
 // are free: a port is in the set when *some* assignment of them satisfies
 // the constraint there. That is the permissive reading, and it is chosen so
-// the only error available is the old behaviour — two files that could never
-// share a build but differ only by a custom tag (`amd64 && !purego` against
-// `!amd64 || purego`) still both reach amd64 and are still paired.
+// the only error available is calling two files compatible when they are not:
+// `amd64 && !purego` and `!amd64 || purego` both reach amd64, though no build
+// holds both. File.Variant is what tells those apart.
 func Targets(filename string, f *ast.File) uint64 {
 	name, nameOK := fileNameConstraint(filepath.Base(filename))
 	expr := buildExpr(f)
@@ -129,6 +132,63 @@ func platformTag(tag string, p port) (value, decided bool) {
 		return tag == p.arch, true
 	}
 	return false, false
+}
+
+// variant describes a conditionally compiled file for syntax.File.Variant,
+// and is nil for a file every build includes.
+//
+// The constraint is recorded only when it holds a tag no port decides:
+// without one, Targets is the whole condition, and `//go:build linux` must
+// read the same as a `_linux.go` suffix.
+func variant(filename string, f *ast.File) *syntax.Variant {
+	_, named := fileNameConstraint(filepath.Base(filename))
+	expr := buildExpr(f)
+	if !named && expr == nil {
+		return nil
+	}
+	v := &syntax.Variant{Decls: uniqueDecls(f)}
+	if len(freeTags(expr)) > 0 {
+		v.Constraint = expr.String()
+	}
+	return v
+}
+
+// uniqueDecls lists the names the file declares at package level that Go
+// allows once per package: functions, types, variables, constants, and
+// methods as Type.Method. A method is keyed on its type alone, because *T.M
+// and T.M are one redeclaration and a generic type's parameters may be
+// renamed per declaration. init and _ may repeat, so they say nothing.
+func uniqueDecls(f *ast.File) []string {
+	var out []string
+	add := func(owner, name string) {
+		if name != "_" && (name != "init" || owner != "") {
+			out = append(out, owner+name)
+		}
+	}
+	for _, d := range f.Decls {
+		switch d := d.(type) {
+		case *ast.FuncDecl:
+			owner := ""
+			if recv := extractReceiverType(d); recv != "" {
+				base, _, _ := strings.Cut(strings.TrimPrefix(recv, "*"), "[")
+				owner = base + "."
+			}
+			add(owner, d.Name.Name)
+		case *ast.GenDecl:
+			for _, s := range d.Specs {
+				switch s := s.(type) {
+				case *ast.TypeSpec:
+					add("", s.Name.Name)
+				case *ast.ValueSpec:
+					for _, n := range s.Names {
+						add("", n.Name)
+					}
+				}
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // fileNameConstraint is go/build's goodOSArchFile as a predicate over ports:

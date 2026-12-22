@@ -14,7 +14,8 @@ type TypeUnit struct {
 	Lang      string
 	Exported  bool
 	Generated bool
-	Targets   uint64 // see CodeUnit.Targets
+	Targets   uint64          // see CodeUnit.Targets
+	Variant   *syntax.Variant // see CodeUnit.Variant
 	Members   []syntax.Member
 }
 
@@ -41,6 +42,7 @@ func typesFrom(f syntax.File) []TypeUnit {
 			Exported:  d.Exported,
 			Generated: f.Generated,
 			Targets:   f.Targets,
+			Variant:   f.Variant,
 			Members:   d.Members,
 		})
 	}
@@ -48,10 +50,10 @@ func typesFrom(f syntax.File) []TypeUnit {
 }
 
 // site is a type as the build-unit rules see a declaration: where it is, what
-// it is called and which builds compile it. Those rules are about a file and a
-// name, not about a body, so a type answers them exactly as a function does.
+// it is called and which builds compile it. Those rules are about a file and
+// what it declares, not about a body, so a type answers them exactly as a function does.
 func (t TypeUnit) site() CodeUnit {
-	return CodeUnit{Name: t.Name, File: t.File, Package: t.Package, Lang: t.Lang, Targets: t.Targets}
+	return CodeUnit{Name: t.Name, File: t.File, Package: t.Package, Lang: t.Lang, Targets: t.Targets, Variant: t.Variant}
 }
 
 // SameBuildTypes is SameBuildUnit for two type declarations.

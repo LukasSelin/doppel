@@ -129,13 +129,14 @@ cmd/            CLI commands (Cobra).
 internal/
   syntax/       The language-neutral IR: Kind/Role/Node/Func/File and Inspect. Imports nothing from this module
   gofront/      The Go frontend: the only package that imports go/ast. gofront.go maps *ast.File → syntax.File and runs canon; syntax_map.go is the node-for-node mapper;
-                target.go is the file's GOOS/GOARCH target set (filename suffix + //go:build), which SameBuildUnit reads;
+                target.go is the file's GOOS/GOARCH target set (filename suffix + //go:build) and its Variant
+                (constraint text + the names it declares), both of which SameBuildUnit reads;
                 types.go reads package-level structs into syntax.File.Types, field types qualified by package name;
                 render.go re-derives one function's canonical tree with a go/printer render per node, for the --label view
   lexfront/     The language-agnostic frontend: spec.go is the per-language table, lexer.go tokenizes, segment.go finds functions, build.go builds the shallow tree
   parser/       frontend.go owns the Frontend interface, the extension registry, IsTestFile and SameBuildUnit; parser.go is the neutral syntax.File → CodeUnit projection;
                 exclude.go is the walk rule cmd and bench share — DefaultExcludes, ShouldSkipDir, the per-run Excludes --exclude configures, and RelSlash, the root-relative slash path every surface and the calibration identity read; signals.go extracts the tagger's evidence channels over the IR; go_parser.go and lex_parser.go are the two registry adapters;
-                types.go is TypeUnit, the struct population ParseFile returns beside the CodeUnits — measured only, see *Structs*
+                types.go is TypeUnit, the struct population ParseFile returns beside the CodeUnits, see *Structs*
   canon/        Canonical Go AST shapes with a per-function rule log: canon.go + rules.go (the rule
                 set and canon.Version), alpha.go (rename), clone.go, key.go. Go-only by nature;
                 imported by gofront (to run it) and by analyzer (to name its rules)
@@ -2847,24 +2848,13 @@ Three properties are deliberate. **It refuses the pair, never the population**: 
 code the repository maintains, so they stay in every corpus statistic — unlike `--tests`, which
 picks a population. **Non-platform tags are free and read permissively**: a port counts when
 *some* assignment of `purego`, `cgo`, `go1.N` or a custom tag satisfies the constraint there, so
-`amd64 && !purego` against `!amd64 || purego` both reach amd64 and are still paired. That is the
-only error available, and it is the old behaviour; the exact joint-satisfiability check would
-be per pair rather than per unit, and past eight free tags a constraint is treated as
-satisfiable everywhere. **It reaches every place `SameBuildUnit` does**: the pipeline's pair
+`amd64 && !purego` against `!amd64 || purego` both reach amd64. The target set therefore cannot
+tell those two apart, and the declarations do (next paragraph); past eight free tags a constraint
+is treated as satisfiable everywhere. **It reaches every place `SameBuildUnit` does**: the pipeline's pair
 materialisation (a separate `cross build-target pairs dropped` stderr line, printed only when
 non-zero), the calibration null, the bench harness, and family edge completion — which never
 checked `SameBuildUnit` before, so completion could hand back a test/prod edge under
 `--tests include` as well.
-
-**One Go name declared twice in one package is refused too** (`redeclares`, in
-`parser/go_parser.go`, called from `CoBuildable`). The target sets read a custom tag
-permissively, so `//go:build dedupelabels` and its negation both reach every port, but the
-compiler rejects a build that holds both declarations, so the two are alternatives and neither
-can be merged into the other. It is Go's rule only: a Java overload is two functions one build
-compiles. `init` and `_` are exempt because Go lets a package repeat them. Measured at the default
-operating point with no report caps, prometheus loses 99 of 13 051 pairs (74 merge-worthy), moby
-3, hugo 2, gin 1, the other three rungs none; no calibrated floor and no top 20 moved. The refused
-pairs are counted in the same `cross build-target pairs dropped` line.
 
 Why it exists: on a SIMD-heavy corpus the per-architecture twins were 14 of the top 30 pairs
 and all of the top five families, none of them mergeable. Measured on the ladder: moby drops
@@ -2872,6 +2862,35 @@ and all of the top five families, none of them mergeable. Measured on the ladder
 darwin/freebsd-386 file, giving way to `addBuckets ↔ kahanAddBuckets`); moby's calibrated
 struct-min moves 0.31 → 0.30 because the null no longer samples unmergeable pairs; hugo, gin,
 cobra, chi and conc are byte-identical on `--format json` apart from the build string.
+
+**Files chosen by a custom tag are told apart by what they declare** (`parser.alternatives`, inside
+`CoBuildable`). Two files of one package under different constraints that declare the same name are
+alternatives: Go rejects the second declaration, so no build holds both, and no pair across them can
+be merged. `syntax.File.Variant` carries the evidence, nil for a file every build includes: the
+constraint text, and the package-level names (funcs, types, vars, consts, methods as `Type.Method`,
+never `init` or `_`). Every unit of a file shares one. It is a file-level answer on purpose.
+Refusing only same-named pairs was the first design, and on prometheus it caught 99 pairs of 299.
+
+- **Declarations, not tag logic.** Solving the two constraints jointly reads as the exact check and
+  is the weaker one: prometheus's `dedupelabels` and `slicelabels` files, and gin's `go_json`,
+  `jsoniter` and `sonic` backends, exclude each other only by convention, and nothing in their tags
+  says so. Tag logic found 218 of prometheus's 299 and 12 of gin's 26. It also found 4 on prometheus
+  that share no declaration (`labels_stringlabels.go` against `sharding.go`), which are still paired.
+- **Consts and types count.** gin's JSON backends name their types and methods apart, and the one
+  name all four declare is a const, `Package`. Function names alone miss all 25 of those pairs.
+- **The constraints must differ by a tag no port decides.** Otherwise a shared name is not a choice:
+  a function declared twice by mistake (which is what a half-finished edit looks like, and the
+  post-edit hook must still say so), two standalone programs under `//go:build ignore`, or two
+  platform files that do meet somewhere (moby's `debugtrap_unix.go` and `debugtrap_unsupported.go`
+  both build on netbsd). Those stay paired. A condition `Targets` fully expresses is recorded as an
+  empty constraint, so `//go:build linux` and a `_linux.go` suffix read as the same one.
+
+Measured against the build before it: prometheus loses 299 scored pairs (98 merge-worthy), gin 26
+(all merge-worthy), moby 5, hugo 2 (1), and every one crosses two such files. No surviving pair
+changed a number. gin's calibrated struct-min moved 0.49 → 0.48, because the null stopped sampling
+those pairs, and that admits 74 others. cobra, chi, conc and doppel's own tree are byte-identical.
+No rung's default top 20 changed; the family census did (prometheus 936 → 907, gin 32 → 26). A moby
+run costs the same.
 
 **Scope is an extension allowlist, never a content heuristic.** A file is in the corpus because
 a frontend claims its extension and `--languages` admits that language. Prose, markdown, config

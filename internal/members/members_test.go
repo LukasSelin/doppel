@@ -152,7 +152,7 @@ func TestWhatIsNotCompared(t *testing.T) {
 		{"two fields", []string{"a/a.go", "package a\ntype A struct{ Ref, Digest string }", "b/b.go", "package b\ntype B struct{ Ref, Digest string }"}},
 		{"three fields under two names", []string{"a/a.go", "package a\ntype A struct{ Ref, REF, Digest string }", "b/b.go", "package b\ntype B struct{ Ref, REF, Digest string }"}},
 		{"two platforms", []string{"a/a_linux.go", "package a\ntype A " + alike, "b/b_windows.go", "package b\ntype B " + alike}},
-		{"one name behind two build tags", []string{"a/a.go", "package a\ntype A " + alike, "a/b.go", "package a\ntype A " + alike}},
+		{"one name behind two build tags", []string{"a/a.go", "//go:build fast\n\npackage a\ntype A " + alike, "a/b.go", "//go:build !fast\n\npackage a\ntype A " + alike}},
 	} {
 		types, units := corpus(t, c.files...)
 		if m := buildModel(types, units, DefaultOptions()); len(m.Pairs) != 0 {

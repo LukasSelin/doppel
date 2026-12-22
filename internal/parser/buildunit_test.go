@@ -16,17 +16,12 @@ func unitOf(t *testing.T, name, src string) CodeUnit {
 // file stays pairable with each of them, and the zero value — every language
 // without conditional compilation — keeps the old answer.
 func TestSameBuildUnitBuildTargets(t *testing.T) {
-	// Every unit is named apart: a shared name in one package is a
-	// redeclaration, which TestSameBuildUnitRedeclaration pins on its own.
-	body := func(name string) string {
-		return "package p\n\nfunc " + name + "(x []float32) (s float32) {\n\tfor _, v := range x {\n\t\ts += v\n\t}\n\treturn\n}\n"
-	}
-	amd64 := unitOf(t, "kern_amd64.go", body("sumAMD64"))
-	other := unitOf(t, "vec_amd64.go", body("addAMD64"))
-	arm64 := unitOf(t, "kern_arm64.go", body("sumARM64"))
-	generic := unitOf(t, "kern_generic.go", "//go:build !amd64 && !arm64\n\n"+body("sumGeneric"))
-	plain := unitOf(t, "util.go", body("sum"))
-	linux := unitOf(t, "sys_linux.go", body("sumLinux"))
+	const body = "package p\n\nfunc Sum(x []float32) (s float32) {\n\tfor _, v := range x {\n\t\ts += v\n\t}\n\treturn\n}\n"
+	amd64 := unitOf(t, "kern_amd64.go", body)
+	arm64 := unitOf(t, "kern_arm64.go", body)
+	generic := unitOf(t, "kern_generic.go", "//go:build !amd64 && !arm64\n\n"+body)
+	plain := unitOf(t, "util.go", body)
+	linux := unitOf(t, "sys_linux.go", body)
 
 	cases := []struct {
 		name string
@@ -37,7 +32,7 @@ func TestSameBuildUnitBuildTargets(t *testing.T) {
 		{"amd64 vs generic fallback", amd64, generic, false},
 		{"amd64 vs plain", amd64, plain, true},
 		{"linux vs amd64", linux, amd64, true},
-		{"same target", amd64, other, true},
+		{"same target", amd64, amd64, true},
 		{"zero value", CodeUnit{Lang: "go"}, CodeUnit{Lang: "go"}, true},
 	}
 	for _, c := range cases {
@@ -50,55 +45,44 @@ func TestSameBuildUnitBuildTargets(t *testing.T) {
 	}
 }
 
-// One Go name declared twice in one package is two alternatives behind
-// opposite build tags, whatever the tags say: the compiler rejects a build
-// that holds both. prometheus's dedupelabels and gin's nomsgpack twins are the
-// measured cases, and neither is visible to the target sets because a custom
-// tag is read permissively there.
-func TestSameBuildUnitRedeclaration(t *testing.T) {
-	fn := func(file, tag, decl string) CodeUnit {
-		src := "package p\n\n" + decl + " { return n + 1 }\n"
-		if tag != "" {
-			src = "//go:build " + tag + "\n\n" + src
-		}
-		return unitOf(t, file, src)
-	}
-	in := func(u CodeUnit, pkg string) CodeUnit { u.Package = pkg; return u }
-	const plain = "func Hash(n int) int"
+// Two files that declare one name under different build conditions are
+// alternatives, and no pair across them can be merged — not only the pair
+// sharing the name. The rule needs a tag that tells the two apart: a name
+// declared twice without one is a mistake worth reporting, not a choice of
+// implementation.
+func TestSameBuildUnitAlternatives(t *testing.T) {
+	const get = "package p\n\nfunc Get(x int) int { return x + 1 }\n"
+	const put = "package p\n\nconst Backend = 1\n\nfunc Put(x int) int { return x + 1 }\n"
+	const has = "package p\n\nconst Backend = 2\n\nfunc Has(x int) int { return x + 1 }\n"
+	tag := func(c, src string) string { return "//go:build " + c + "\n\n" + src }
 
 	cases := []struct {
-		name string
-		a, b CodeUnit
-		want bool
+		name         string
+		fileA, a     string
+		fileB, b     string
+		wantSameUnit bool
 	}{
-		{"opposite custom tags", fn("a/x.go", "dedupe", plain), fn("a/y.go", "!dedupe", plain), false},
-		{"no tag at all", fn("a/x.go", "", plain), fn("a/y.go", "", plain), false},
-		{"different names", fn("a/x.go", "dedupe", plain), fn("a/y.go", "!dedupe", "func Sum(n int) int"), true},
-		{"different directories", fn("a/x.go", "", plain), fn("b/x.go", "", plain), true},
-		{"different packages, one directory", fn("a/x.go", "", plain), in(fn("a/y.go", "", plain), "p_alt"), true},
-		{"one method", fn("a/x.go", "", "func (t *T) Len(n int) int"), fn("a/y.go", "", "func (t *T) Len(n int) int"), false},
-		{"one method, value and pointer receiver", fn("a/x.go", "", "func (t *T) Len(n int) int"), fn("a/y.go", "", "func (t T) Len(n int) int"), false},
-		{"one method name, two types", fn("a/x.go", "", "func (t *T) Len(n int) int"), fn("a/y.go", "", "func (u *U) Len(n int) int"), true},
-		{"init", unitOf(t, "a/x.go", "package p\n\nfunc init() { a = 1 }\n"), unitOf(t, "a/y.go", "package p\n\nfunc init() { a = 2 }\n"), true},
-		{"blank function", fn("a/x.go", "", "func _(n int) int"), fn("a/y.go", "", "func _(n int) int"), true},
-		{"blank method", fn("a/x.go", "", "func (t *T) _(n int) int"), fn("a/y.go", "", "func (t *T) _(n int) int"), true},
+		{"opposite tags, same name", "d/a.go", tag("fast", get), "d/b.go", tag("!fast", get), false},
+		{"tags that do not conflict on their face", "d/a.go", tag("fast", get), "d/b.go", tag("small", get), false},
+		{"different functions, one shared const", "d/a.go", tag("fast", put), "d/b.go", tag("small", has), false},
+		{"platform suffix against a tag", "d/a_linux.go", get, "d/b.go", tag("!linux || slow", get), false},
+
+		{"nothing shared", "d/a.go", tag("fast", get), "d/b.go", tag("small", put), true},
+		{"another directory", "d/a.go", tag("fast", get), "e/b.go", tag("!fast", get), true},
+		{"another package clause", "d/a.go", tag("fast", get), "d/b.go", tag("!fast", "package q"+get[len("package p"):]), true},
+		{"one side unconditional", "d/a.go", tag("fast", get), "d/b.go", get, true},
+		{"redeclared, no condition", "d/a.go", get, "d/b.go", get, true},
+		{"redeclared, same tag", "d/a.go", tag("ignore", get), "d/b.go", tag("ignore", get), true},
+		{"redeclared where two platforms meet", "d/a_linux.go", get, "d/b_amd64.go", get, true},
+		{"redeclared, same platform spelled twice", "d/a_linux.go", get, "d/b.go", tag("linux", get), true},
 	}
 	for _, c := range cases {
-		if got := SameBuildUnit(c.a, c.b); got != c.want {
-			t.Errorf("%s: SameBuildUnit = %v, want %v", c.name, got, c.want)
+		a, b := unitOf(t, c.fileA, c.a), unitOf(t, c.fileB, c.b)
+		if got := SameBuildUnit(a, b); got != c.wantSameUnit {
+			t.Errorf("%s: SameBuildUnit = %v, want %v", c.name, got, c.wantSameUnit)
 		}
-		if got := SameBuildUnit(c.b, c.a); got != c.want {
-			t.Errorf("%s (swapped): SameBuildUnit = %v, want %v", c.name, got, c.want)
+		if got := SameBuildUnit(b, a); got != c.wantSameUnit {
+			t.Errorf("%s (swapped): SameBuildUnit = %v, want %v", c.name, got, c.wantSameUnit)
 		}
-	}
-
-	// The rule is Go's compiler's. An overload is two functions one build
-	// compiles, and it stays a pair.
-	over, err := ParseSource("a/T.java", []byte("class T {\n  int f(int a) {\n    return a + 1;\n  }\n  int f(long a) {\n    return 2;\n  }\n}\n"))
-	if err != nil || len(over) != 2 || over[0].Name != over[1].Name {
-		t.Fatalf("java fixture: %v, %d units", err, len(over))
-	}
-	if !SameBuildUnit(over[0], over[1]) {
-		t.Error("two Java overloads were refused as one Go redeclaration")
 	}
 }

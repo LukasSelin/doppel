@@ -444,8 +444,12 @@ Platform-specific files stay in the population but are never paired across targe
 `kern_amd64.go` and one named `kern_arm64.go` — or one carrying `//go:build windows` and a
 `_linux.go` file — are never compiled into the same binary, so no one can merge them however
 alike they look. Doppel reads the same two things the toolchain reads, the GOOS/GOARCH filename
-suffix and the build constraint, and drops the pair. Tags that are not a platform (`purego`,
-`cgo`, custom tags) are assumed settable either way, so a split made only by one of those is
-still reported — unless the two sides are one Go name declared twice in the same package. The
-compiler rejects a build with both, so those are two versions of one function behind opposite
-tags, and the pair is dropped too.
+suffix and the build constraint, and drops the pair.
+
+The same goes for files chosen by any other tag (`purego`, `cgo`, a custom one). Tags alone do not
+always show that two files exclude each other: nothing about `//go:build fast` and
+`//go:build small` says they do. The declarations do. When two files of one package have different
+constraints and declare the same function, type, variable or constant, the compiler rejects any
+build that holds both, so doppel pairs nothing in one with anything in the other. Two files that
+share no declaration are still paired, and so is a name declared twice with no tag to tell the
+files apart, because that is a mistake rather than a choice of implementation.

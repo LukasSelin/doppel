@@ -3,6 +3,7 @@ package gofront
 import (
 	"go/parser"
 	"go/token"
+	"slices"
 	"testing"
 )
 
@@ -104,5 +105,53 @@ func TestTargetsFreeTags(t *testing.T) {
 	}
 	if asm&portBit(t, "linux", "arm64") != 0 {
 		t.Errorf("amd64 && !purego must not reach arm64")
+	}
+}
+
+// A conditional file records what its package may declare once, whatever kind
+// of declaration it is: gin's four JSON backends share only a const. init and
+// _ may repeat, and a method is one name however its receiver is spelled.
+func TestVariant(t *testing.T) {
+	const src = `package p
+
+const Package, _ = "a", 0
+
+var v int
+
+type T[K any] struct{}
+
+func init() {}
+func Run() { type local int }
+func (t *T[K]) Get() {}
+func (T[V]) init() {}
+`
+	of := func(name, header string) (constraint string, decls []string, ok bool) {
+		f, err := parser.ParseFile(token.NewFileSet(), name, header+src, parser.ParseComments)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v := variant(name, f)
+		if v == nil {
+			return "", nil, false
+		}
+		return v.Constraint, v.Decls, true
+	}
+
+	if _, _, ok := of("p.go", ""); ok {
+		t.Error("a file every build includes is no variant")
+	}
+	c, decls, ok := of("p.go", "//go:build fast && linux\n\n")
+	if want := []string{"Package", "Run", "T", "T.Get", "T.init", "v"}; !ok || !slices.Equal(decls, want) {
+		t.Errorf("decls = %v, want %v", decls, want)
+	}
+	if c != "fast && linux" {
+		t.Errorf("constraint = %q", c)
+	}
+	// Targets says all of a platform condition, so its spelling must not
+	// make two files look differently conditioned.
+	for name, header := range map[string]string{"p_linux.go": "", "p.go": "//go:build linux\n\n"} {
+		if c, _, ok := of(name, header); !ok || c != "" {
+			t.Errorf("%s: constraint = %q, variant %v; want an empty one", name, c, ok)
+		}
 	}
 }

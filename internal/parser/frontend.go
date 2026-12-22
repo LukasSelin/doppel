@@ -120,15 +120,14 @@ func IsTestUnit(u CodeUnit) bool {
 // mixture describing neither.
 //
 // And two files that no build ever compiles together — `_amd64.go` against
-// `_arm64.go`, a `//go:build windows` file against a `_linux.go` one — are
-// different build units on the toolchain's own say-so. Per-architecture
+// `_arm64.go`, a `//go:build windows` file against a `_linux.go` one, two
+// implementations of one package chosen by a custom tag — are different
+// build units on the toolchain's own say-so. Per-architecture
 // kernels and per-OS shims are near-identical by necessity and cannot be
 // merged, and on a SIMD-heavy corpus they filled half the report. Unlike the
 // test rule this one does not pick a population: both sides stay in the
 // corpus and in every statistic, because both are code the repository
-// maintains. Only the pair is refused. The same goes for one Go function
-// declared twice in one package under opposite build tags (redeclares): the
-// compiler rejects any build holding both.
+// maintains. Only the pair is refused.
 func SameBuildUnit(a, b CodeUnit) bool {
 	if a.Lang != b.Lang {
 		return false
@@ -139,15 +138,48 @@ func SameBuildUnit(a, b CodeUnit) bool {
 	return CoBuildable(a, b)
 }
 
-// CoBuildable reports whether some build could compile both units: either is
-// unconstrained or their target sets meet, and the two are not one Go name
-// declared twice. It is the third rule of SameBuildUnit, exported so a caller
-// can count what it refused separately.
+// CoBuildable reports whether some build could compile both units: neither
+// file's target set rules the other out, and the two are not alternatives.
+// It is the third rule of SameBuildUnit, exported so a caller can count what
+// it refused separately.
 func CoBuildable(a, b CodeUnit) bool {
 	if a.Targets != 0 && b.Targets != 0 && a.Targets&b.Targets == 0 {
 		return false
 	}
-	return !redeclares(a, b)
+	return !alternatives(a, b)
+}
+
+// alternatives reports whether two units come from files that stand in for
+// each other: one package, different build constraints, and a name both files
+// declare, which no single build accepts. The answer is about the files, so
+// it covers every pair across them and not only the functions sharing a name.
+//
+// Both files must be conditional, and a tag outside the target set must tell
+// their conditions apart. Without that a shared name means something else: a
+// function declared twice by mistake, two standalone programs under
+// `//go:build ignore`, or two platform files that do meet on some target.
+// Those are duplicates worth reporting.
+func alternatives(a, b CodeUnit) bool {
+	va, vb := a.Variant, b.Variant
+	if va == nil || vb == nil || va.Constraint == vb.Constraint || a.Package != b.Package {
+		return false
+	}
+	return filepath.Dir(a.File) == filepath.Dir(b.File) && shareName(va.Decls, vb.Decls)
+}
+
+// shareName reports whether two ascending name lists have a name in common.
+func shareName(a, b []string) bool {
+	for i, j := 0, 0; i < len(a) && j < len(b); {
+		switch {
+		case a[i] == b[j]:
+			return true
+		case a[i] < b[j]:
+			i++
+		default:
+			j++
+		}
+	}
+	return false
 }
 
 // LangOf reports which language claims a path, and whether any does. It is

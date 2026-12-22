@@ -93,6 +93,7 @@ type CodeUnit struct {
 	Signals      TagSignals              // AST-level evidence channels the tagger reads
 	Generated    bool                    // the file carries Go's "Code generated ... DO NOT EDIT." marker
 	Targets      uint64                  // build targets the file compiles for; 0 = unconstrained (see syntax.File.Targets)
+	Variant      *syntax.Variant         // shared by the file's units; nil when every build includes the file (see syntax.File.Variant)
 
 	// Canonical is the unit's body in the canonical shape its frontend
 	// normalizes to — syntax.Func.Canon, projected. nil when the
@@ -245,6 +246,7 @@ func unitsFrom(f syntax.File) []CodeUnit {
 			Signals:      extractSignals(fn, f),
 			Generated:    f.Generated,
 			Targets:      f.Targets,
+			Variant:      f.Variant,
 			Canonical:    fn.Shape(),
 			CanonRules:   fn.CanonRules,
 		})

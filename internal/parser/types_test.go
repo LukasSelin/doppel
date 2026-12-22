@@ -46,9 +46,11 @@ func TestLexicalTypesAreUnread(t *testing.T) {
 
 // The build-unit rules hold for a type as they do for a function.
 func TestSameBuildTypes(t *testing.T) {
-	at := func(path, name string) TypeUnit {
-		return parseTypes(t, path, "package p\n\ntype "+name+" struct{ A, B, C int }\n").Types[0]
+	tagged := func(tag, path, name string) TypeUnit {
+		return parseTypes(t, path, tag+"package p\n\ntype "+name+" struct{ A, B, C int }\n").Types[0]
 	}
+	at := func(path, name string) TypeUnit { return tagged("", path, name) }
+	fast, slow := "//go:build fast\n\n", "//go:build !fast\n\n"
 	for _, c := range []struct {
 		why  string
 		a, b TypeUnit
@@ -57,7 +59,8 @@ func TestSameBuildTypes(t *testing.T) {
 		{"two files of one build", at("p/a.go", "A"), at("p/b.go", "B"), true},
 		{"production against test", at("p/a.go", "A"), at("p/a_test.go", "B"), false},
 		{"two platforms", at("p/a_linux.go", "A"), at("p/a_windows.go", "B"), false},
-		{"one name declared twice in a package", at("p/a.go", "A"), at("p/b.go", "A"), false},
+		{"two implementations behind a tag", tagged(fast, "p/a.go", "A"), tagged(slow, "p/b.go", "A"), false},
+		{"two tagged files that share no name", tagged(fast, "p/a.go", "A"), tagged(slow, "p/b.go", "B"), true},
 		{"one name in two packages", at("p/a.go", "A"), at("q/a.go", "A"), true},
 	} {
 		if got := SameBuildTypes(c.a, c.b); got != c.want {

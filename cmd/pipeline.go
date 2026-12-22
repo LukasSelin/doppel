@@ -603,8 +603,9 @@ func finishAnalyze(res Result, p Params, progress io.Writer) (Result, error) {
 		// languages, one step further out: they do not compare on shape,
 		// and merging them is not a thing anyone could do. Only reachable
 		// under --tests include, or in a mixed-language corpus. Nor are two
-		// files no build compiles together (`_amd64.go` / `_arm64.go`),
-		// counted apart because that one fires on a default run.
+		// files no build compiles together (`_amd64.go` / `_arm64.go`, or
+		// two implementations behind a custom tag), counted apart because
+		// that one fires on a default run.
 		if !parser.SameBuildUnit(units[c.AIdx], units[c.BIdx]) {
 			reason := dropCrossBuildTarget
 			if parser.CoBuildable(units[c.AIdx], units[c.BIdx]) {
