@@ -1,6 +1,11 @@
 # Design brief: structs and other declarations
 
-**Status:** proposal, nothing built. Measured on doppel at `0e1b1b8`, 2026-12-22.
+**Status:** phase 0 is done and **its gate was not met**. On kubernetes 5 of the first 20 pairs were
+worth acting on, and 8 were needed. [examples/types.md](../../examples/types.md) has the
+pre-registration, the readings and the result. The owner then chose phase 2 alone: `doppel query`
+answers for a struct, which passed [its own test](../../examples/type-lookups.md). The report, the hook,
+const groups and interfaces are not built. The gap under *Fix first* is closed, by #118. The rest of
+this brief is as proposed, measured on doppel at `0e1b1b8`, 2026-12-22.
 
 ## Recommendation
 

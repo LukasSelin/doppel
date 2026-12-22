@@ -334,6 +334,38 @@ type Import struct {
 	Path  string
 }
 
+// DeclKind says which sort of declaration a TypeDecl is.
+type DeclKind string
+
+// DeclStruct is a named struct type.
+const DeclStruct DeclKind = "struct"
+
+// TypeDecl is one package-level declaration that is a set of named members
+// rather than a body. It is not a Func and nothing in the function pipeline
+// reads it: a struct's meaning is in its field names, which code-shape
+// collapses on purpose.
+type TypeDecl struct {
+	Kind      DeclKind
+	Name      string
+	StartLine int
+	Exported  bool
+	Members   []Member
+}
+
+// Member is one named member of a TypeDecl, in declaration order: a struct's
+// field, one entry per declared name ("a, b int" is two).
+//
+// Type is rendered text with every named type qualified by its package, the
+// declaring package included, because two packages can each spell a different
+// type the same way: []*Summary in package container is not []*Summary in
+// package image. An embedded field is named by its type.
+type Member struct {
+	Name     string
+	Type     string
+	Tag      string // the field tag's decoded text
+	Embedded bool
+}
+
 // File is one parsed source file.
 //
 // Package is whatever partitions functions into habitats for this language —
@@ -351,6 +383,11 @@ type Import struct {
 // Variant is set on a conditionally compiled file and nil on every other. It
 // carries what Targets cannot say: that two files are alternatives to each
 // other under a condition no target decides.
+//
+// Types are the file's package-level declarations that are sets of named
+// members. TypesUnread says the frontend does not read them, so an empty Types
+// means "unknown" rather than "none" — the same convention as Func.Untyped,
+// and for the same reason the zero value is "read".
 type File struct {
 	Path      string
 	Package   string
@@ -360,6 +397,9 @@ type File struct {
 	Targets   uint64
 	Variant   *Variant
 	Funcs     []Func
+	Types     []TypeDecl
+
+	TypesUnread bool
 }
 
 // Variant is one conditionally compiled file's side of a choice. Two files of

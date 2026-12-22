@@ -146,7 +146,7 @@ doppel analyze . --threshold 0.50 --struct-min 0.4 --output report.md
 # Print the vocabulary scoring is based on, and check it is consistent
 doppel ontology --defs
 
-# Before writing a function, ask whether the repo already has one like it
+# Before writing a function or a struct, ask whether the repo already has one like it
 doppel query --near billing . < draft.go
 
 # Record what you did with a pair, and why, in .doppel/verdicts.json
@@ -190,6 +190,27 @@ from elsewhere. `--near` names the package the function will live in: a bare sni
 it, and its bare-name calls resolve to that package's functions, which is what locality is built
 from. Include the snippet's imports — calls into imported packages only count as evidence when the
 import that binds them is present.
+
+A **struct** in the snippet is looked up too, by the names of its fields:
+
+```
+$ echo 'type identity struct { UID, GID int; SID string }' | doppel query .
+query: query.identity — struct, 3 fields
+
+Corpus: 628 structs of 3 or more fields. Sharing half or more of these fields: 1.
+
+#1  idtools.Identity  pkg/idtools/idtools.go:105
+    field overlap: 1.00  containment: 1.00  shared: 3 of 3 here, of 3 there
+    same type:  UID, GID, SID
+```
+
+The overlap counts rare names for more than common ones, and `only here` and `only there` name the
+fields one side has alone. When more than ten structs share the shape, the answer is that this is a
+habit of the codebase, with three examples, not something to reuse. Structs need three fields, and
+only Go structs are read. Replayed over structs that five public codebases added later,
+[about 8 in 10 answers](examples/type-lookups.md) with an overlap of 0.70 or more were worth
+having, and about 4 in 10 below that. `doppel analyze` does not report structs: a list of them
+[was tested and did not earn its place](examples/types.md).
 
 ### Recording decisions
 

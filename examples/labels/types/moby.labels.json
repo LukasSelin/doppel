@@ -1,0 +1,27 @@
+{
+  "corpus": "moby v28.5.2",
+  "reviewed": "2026-12-22, one agent's reading; not reviewed by a person",
+  "population": "exclude",
+  "labels": [
+    {"a":"nftables.vMap","b":"nftables.set","aFile":"libnetwork/internal/nftables/nftables_linux.go","bFile":"libnetwork/internal/nftables/nftables_linux.go","class":"merge","note":"docs/design/types.md appendix, moby #1"},
+    {"a":"ipvlan.endpoint","b":"macvlan.endpoint","aFile":"libnetwork/drivers/ipvlan/ipvlan.go","bFile":"libnetwork/drivers/macvlan/macvlan.go","class":"merge","note":"docs/design/types.md appendix, moby #2"},
+    {"a":"container.NetworkStats","b":"types.InterfaceStatistics","aFile":"api/types/container/stats.go","bFile":"libnetwork/types/types.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, moby #3"},
+    {"a":"containerimage.statusInfo","b":"plugin.contentStatus","aFile":"builder/builder-next/adapters/containerimage/pull.go","bFile":"plugin/progress.go","class":"merge","note":"docs/design/types.md appendix, moby #4"},
+    {"a":"container.NetworkSettingsBase","b":"network.Settings","aFile":"api/types/container/network_settings.go","bFile":"daemon/network/settings.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, moby #5"},
+    {"a":"network.CreateOptions","b":"network.Inspect","aFile":"api/types/network/network.go","bFile":"api/types/network/network.go","class":"false_positive","note":"docs/design/types.md appendix, moby #6"},
+    {"a":"network.ServiceInfo","b":"libnetwork.ServiceInfo","aFile":"api/types/network/network.go","bFile":"libnetwork/agent.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, moby #7"},
+    {"a":"api.AllocateNetworkRequest","b":"api.CreateNetworkRequest","aFile":"libnetwork/drivers/remote/api/api.go","bFile":"libnetwork/drivers/remote/api/api.go","class":"false_positive","note":"docs/design/types.md appendix, moby #8"},
+    {"a":"image.PullOptions","b":"image.PushOptions","aFile":"api/types/image/opts.go","bFile":"api/types/image/opts.go","class":"false_positive","note":"docs/design/types.md appendix, moby #9"},
+    {"a":"ipvlan.configuration","b":"macvlan.configuration","aFile":"libnetwork/drivers/ipvlan/ipvlan_store.go","bFile":"libnetwork/drivers/macvlan/macvlan_store.go","class":"merge","note":"docs/design/types.md appendix, moby #10"},
+    {"a":"image.InspectResponse","b":"image.V1Image","aFile":"api/types/image/image_inspect.go","bFile":"image/image.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, moby #11"},
+    {"a":"network.Task","b":"libnetwork.Task","aFile":"api/types/network/network.go","bFile":"libnetwork/agent.go","class":"merge","blocker":"design","note":"docs/design/types.md appendix, moby #12"},
+    {"a":"swarm.ConfigReferenceFileTarget","b":"swarm.SecretReferenceFileTarget","aFile":"api/types/swarm/config.go","bFile":"api/types/swarm/secret.go","class":"merge","note":"docs/design/types.md appendix, moby #13"},
+    {"a":"ipvlan.driver","b":"macvlan.driver","aFile":"libnetwork/drivers/ipvlan/ipvlan.go","bFile":"libnetwork/drivers/macvlan/macvlan.go","class":"merge","note":"docs/design/types.md appendix, moby #14"},
+    {"a":"dockerfile.identity","b":"idtools.Identity","aFile":"builder/dockerfile/copy.go","bFile":"pkg/idtools/idtools.go","class":"merge","note":"docs/design/types.md appendix, moby #15"},
+    {"a":"ipvlan.network","b":"macvlan.network","aFile":"libnetwork/drivers/ipvlan/ipvlan.go","bFile":"libnetwork/drivers/macvlan/macvlan.go","class":"merge","note":"docs/design/types.md appendix, moby #16"},
+    {"a":"main.SCTPProxy","b":"main.TCPProxy","aFile":"cmd/docker-proxy/sctp_proxy_linux.go","bFile":"cmd/docker-proxy/tcp_proxy_linux.go","class":"false_positive","note":"docs/design/types.md appendix, moby #17"},
+    {"a":"container.DiskUsage","b":"image.DiskUsage","aFile":"api/types/container/disk_usage.go","bFile":"api/types/image/disk_usage.go","class":"false_positive","note":"docs/design/types.md appendix, moby #18"},
+    {"a":"container.DiskUsage","b":"volume.DiskUsage","aFile":"api/types/container/disk_usage.go","bFile":"api/types/volume/disk_usage.go","class":"false_positive","note":"docs/design/types.md appendix, moby #19"},
+    {"a":"image.DiskUsage","b":"volume.DiskUsage","aFile":"api/types/image/disk_usage.go","bFile":"api/types/volume/disk_usage.go","class":"false_positive","note":"docs/design/types.md appendix, moby #20"}
+  ]
+}
