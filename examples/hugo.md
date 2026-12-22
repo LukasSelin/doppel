@@ -9,7 +9,7 @@ static site generator; a large monolith with heavy template and resource subsyst
 | Corpus | [hugo](https://github.com/gohugoio/hugo) |
 | Pinned at | `v0.165.0` (`76a5e1880ab46688155b02e99bab9be2a6134492`) |
 | Project since | 2013 |
-| doppel | `d3131e7` |
+| doppel | `9b5205c` |
 | Command | `doppel analyze . --tests exclude --moves=false --top 10` |
 
 Run from the corpus root, so every path below is corpus-relative.
@@ -29,14 +29,15 @@ Found 5737 functions. Retrieving candidates...
 Retrieval: shape 6696, concept 20730, call 8634 -> 31935 unique pairs
   concept-only 56.6%  call-only 19.0%  suppressed-shape functions: 19  large identity buckets: 0  surviving labels: 24438
   285 cross test/prod pairs dropped
-Running structural comparison on 31650 pairs...
-  Concept views: 2250 of 31650 compared pairs disagree with the taxonomy (161 vocabulary the tree misses, 2089 kinship the vocabularies lack)
-  13517 pairs remain after struct-min=0.31 filter
+  2 cross build-target pairs dropped (no build compiles both files)
+Running structural comparison on 31648 pairs...
+  Concept views: 2250 of 31648 compared pairs disagree with the taxonomy (161 vocabulary the tree misses, 2089 kinship the vocabularies lack)
+  13515 pairs remain after struct-min=0.31 filter
 Culture: 502 concepts modeled, 2587 associations, 1127 unusual realizations
 Habitats: 129 modeled, 416 misfits (63 excused by subsystem), 33 subsystems; most uniform dartsass (norm 0.98), most diverse page (norm 0.66)
 Conventions: strongest Symbol.toPrimitive+prim.call (1.00), loosest d.ExpiryDate+d.PublishDate (0.14)
 Ecosystems: 5546 profiled (3227 dominance, 2312 coalition, 0 conflict, 7 weak)
-Families: 543 over 648 components, 1947 functions in a family, 5039 edges completed
+Families: 546 over 648 components, 1947 functions in a family, 5039 edges completed
   2 component(s) skipped as too large or too dense: sizes [139 642]
 ```
 
@@ -786,7 +787,7 @@ _117 further packages are modeled and not drawn._ Most uniform is `dartsass` (no
 
 Three channels propose candidates independently — shared rare *structure*, shared *concepts*, shared *calls* — and their union is what gets compared. This run: **31935 candidate pairs** (shape 6696, concept 20730, call 8634), of which 19% arrived on call evidence alone and 57% on concept evidence alone. A pair sharing none of the three is never compared, however alike it looks.
 
-The concept signal on each compared pair is read three ways — what the taxonomy asserts, what this corpus's frequencies say, and what the two sides' learned vocabularies share with no tree in between. On **2250 of 31650** pairs the taxonomy and the vocabularies differ by at least 0.50: 161 where the vocabularies agree and the tree cannot see it, 2089 where the tree asserts a kinship the vocabularies lack. Each such pair carries a `concept views` line saying which.
+The concept signal on each compared pair is read three ways — what the taxonomy asserts, what this corpus's frequencies say, and what the two sides' learned vocabularies share with no tree in between. On **2250 of 31648** pairs the taxonomy and the vocabularies differ by at least 0.50: 161 where the vocabularies agree and the tree cannot see it, 2089 where the tree asserts a kinship the vocabularies lack. Each such pair carries a `concept views` line saying which.
 
 Each function is also an arena where its candidate concepts compete for its evidence. 5546 functions reached an equilibrium: **3227** settled on a single concept, **2312** on a coalition, **0** hold concepts this corpus says do not go together.
 
@@ -944,7 +945,7 @@ A row marked _no near-duplicate_ appears in no reported pair: nothing else in th
 
 ---
 
-_Not listed: 7771 of 13517 scored pairs, which doppel reads as something other than a merge; none would have ranked here. `--non-merges include` lists every pair._
+_Not listed: 7770 of 13515 scored pairs, which doppel reads as something other than a merge; none would have ranked here. `--non-merges include` lists every pair._
 
 ## Match #1 — Code-shape: `0.7659`
 
@@ -1407,7 +1408,7 @@ _Not listed: 7771 of 13517 scored pairs, which doppel reads as something other t
 
 ## Families
 
-543 families, 1947 functions in a family, largest 43 members; 5039 edges scored here that retrieval never proposed
+546 families, 1947 functions in a family, largest 43 members; 5039 edges scored here that retrieval never proposed
 
 ### Family 1 — 34 members, every pair `>= 0.34` code-shape, evidence `114410`  (317 edges scored here)
 
@@ -1529,7 +1530,7 @@ _Not drawn: 18 members is 153 connections. Every one of them holds — that is w
 
 _8 more members not listed._
 
-_538 more families not listed._
+_541 more families not listed._
 
 _2 component(s) too large or too dense to enumerate (sizes 139, 642); their families are not reported._
 

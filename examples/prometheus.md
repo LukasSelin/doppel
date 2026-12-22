@@ -9,7 +9,7 @@ monitoring system; storage engine, query language, and scrape pipeline in one tr
 | Corpus | [prometheus](https://github.com/prometheus/prometheus) |
 | Pinned at | `v3.14.0` (`d7598b7141418fa35be2b5ec5d0fefb634199610`) |
 | Project since | 2012 |
-| doppel | `d3131e7` |
+| doppel | `9b5205c` |
 | Command | `doppel analyze . --tests exclude --moves=false --top 10` |
 
 Run from the corpus root, so every path below is corpus-relative.
@@ -29,15 +29,15 @@ Found 5626 functions. Retrieving candidates...
 Retrieval: shape 7901, concept 17027, call 8171 -> 28943 unique pairs
   concept-only 51.0%  call-only 18.9%  suppressed-shape functions: 12  large identity buckets: 0  surviving labels: 30368
   143 cross test/prod pairs dropped
-  66 cross build-target pairs dropped (no build compiles both files)
-Running structural comparison on 28734 pairs...
-  Concept views: 1689 of 28734 compared pairs disagree with the taxonomy (178 vocabulary the tree misses, 1511 kinship the vocabularies lack)
-  12994 pairs remain after struct-min=0.34 filter
+  421 cross build-target pairs dropped (no build compiles both files)
+Running structural comparison on 28379 pairs...
+  Concept views: 1674 of 28379 compared pairs disagree with the taxonomy (174 vocabulary the tree misses, 1500 kinship the vocabularies lack)
+  12705 pairs remain after struct-min=0.34 filter
 Culture: 358 concepts modeled, 2585 associations, 744 unusual realizations
 Habitats: 97 modeled, 116 misfits (58 excused by subsystem), 22 subsystems; most uniform graphite (norm 1.00), most diverse src (norm 0.65)
 Conventions: strongest b.Bytes+b.Len (0.98), loosest n.StartOrEnd+n.Func (0.13)
 Ecosystems: 5269 profiled (2722 dominance, 2509 coalition, 0 conflict, 38 weak)
-Families: 915 over 627 components, 2007 functions in a family, 8131 edges completed
+Families: 888 over 619 components, 1950 functions in a family, 8059 edges completed
   2 component(s) skipped as too large or too dense: sizes [233 661]
 ```
 
@@ -636,7 +636,7 @@ _85 further packages are modeled and not drawn._ Most uniform is `graphite` (nor
 
 Three channels propose candidates independently — shared rare *structure*, shared *concepts*, shared *calls* — and their union is what gets compared. This run: **28943 candidate pairs** (shape 7901, concept 17027, call 8171), of which 19% arrived on call evidence alone and 51% on concept evidence alone. A pair sharing none of the three is never compared, however alike it looks.
 
-The concept signal on each compared pair is read three ways — what the taxonomy asserts, what this corpus's frequencies say, and what the two sides' learned vocabularies share with no tree in between. On **1689 of 28734** pairs the taxonomy and the vocabularies differ by at least 0.50: 178 where the vocabularies agree and the tree cannot see it, 1511 where the tree asserts a kinship the vocabularies lack. Each such pair carries a `concept views` line saying which.
+The concept signal on each compared pair is read three ways — what the taxonomy asserts, what this corpus's frequencies say, and what the two sides' learned vocabularies share with no tree in between. On **1674 of 28379** pairs the taxonomy and the vocabularies differ by at least 0.50: 174 where the vocabularies agree and the tree cannot see it, 1500 where the tree asserts a kinship the vocabularies lack. Each such pair carries a `concept views` line saying which.
 
 Each function is also an arena where its candidate concepts compete for its evidence. 5269 functions reached an equilibrium: **2722** settled on a single concept, **2509** on a coalition, **0** hold concepts this corpus says do not go together.
 
@@ -644,7 +644,7 @@ Each function is also an arena where its candidate concepts compete for its evid
 
 **Compression ratio:** `8.98`x — this corpus's canonical function bodies contain **484400 AST nodes** in total, which hash-cons (two nodes count as the same subtree exactly when their kind and every child match, all the way down) to **53950 distinct subtree shapes**; the ratio is nodes divided by shapes, always >= 1.0, and it never feeds any score.
 
-**Nearest-neighbour code-shape:** of **5626 functions**, **5367** had a code-shape neighbour among the pairs retrieval actually scored — their best score's p50/p90/p99 are `0.50` / `1.00` / `1.00`, and 83% of them (4464 of 5367) already clear this run's threshold of `0.33`. This is **not an exhaustive nearest-neighbour search** (that would be a full pairwise comparison); it is bounded by the same three retrieval channels the pair list itself is bounded by, so the other 259 functions are excluded here as having no *scored* neighbour, not asserted to have none at all.
+**Nearest-neighbour code-shape:** of **5626 functions**, **5365** had a code-shape neighbour among the pairs retrieval actually scored — their best score's p50/p90/p99 are `0.50` / `1.00` / `1.00`, and 83% of them (4427 of 5365) already clear this run's threshold of `0.33`. This is **not an exhaustive nearest-neighbour search** (that would be a full pairwise comparison); it is bounded by the same three retrieval channels the pair list itself is bounded by, so the other 261 functions are excluded here as having no *scored* neighbour, not asserted to have none at all.
 
 ---
 
@@ -800,10 +800,10 @@ These carry a tag but look nothing like the other functions carrying it. Typical
 | `parser.ChildrenIter` <br/>`promql/parser/ast.go:402` | `parser.UnaryExpr+n.Args` | `0.14` | `0.65` | no near-duplicate |
 | `storage.*errAfterSliceSet.Err` <br/>`storage/generic.go:212` | `s.err+annotations` | `0.33` | `0.82` | no near-duplicate |
 | `remote.*concreteSeries.Iterator` <br/>`storage/remote/codec.go:385` | `c.curH+series.floats` | `0.34` | `0.80` | no near-duplicate |
+| `labels.*ScratchBuilder.SetSymbolTable` <br/>`model/labels/labels_dedupelabels.go:778` | `b.Bytes+ls.syms` | `0.16` | `0.58` | no near-duplicate |
 | `storage.MergeSearchResultSets` <br/>`storage/generic.go:548` | `hints.Filter+hints.OrderBy` | `0.25` | `0.67` | no near-duplicate |
 | `parser.*parser.addParseErr` <br/>`promql/parser/parse.go:299` | `p.Close+p.parseGenerated` | `0.20` | `0.61` | no near-duplicate |
 | `scrape.isSeriesPartOfFamily` <br/>`scrape/scrape.go:1900` | `model.MetricTypeStateset+model.MetricTypeInfo` | `0.23` | `0.63` | no near-duplicate |
-| `complete.this.promQL` <br/>`web/ui/module/codemirror-promql/src/complete/hybrid.ts:700` | `context.metricName+node.to` | `0.16` | `0.56` | no near-duplicate |
 
 _734 more unusual realizations not listed._
 
@@ -811,7 +811,7 @@ A row marked _no near-duplicate_ appears in no reported pair: nothing else in th
 
 ---
 
-_Not listed: 6061 of 12994 scored pairs, which doppel reads as something other than a merge; none would have ranked here. `--non-merges include` lists every pair._
+_Not listed: 5925 of 12705 scored pairs, which doppel reads as something other than a merge; none would have ranked here. `--non-merges include` lists every pair._
 
 ## Match #1 — Code-shape: `0.9176`
 
@@ -1283,7 +1283,7 @@ _Not listed: 6061 of 12994 scored pairs, which doppel reads as something other t
 
 ## Families
 
-915 families, 2007 functions in a family, largest 74 members; 8131 edges scored here that retrieval never proposed
+888 families, 1950 functions in a family, largest 74 members; 8059 edges scored here that retrieval never proposed
 
 ### Family 1 — 73 members, every pair `>= 0.34` code-shape, evidence `50371`  (2205 edges scored here)
 
@@ -1380,7 +1380,7 @@ _Not drawn: 74 members is 2701 connections. Every one of them holds — that is 
 
 _64 more members not listed._
 
-_910 more families not listed._
+_883 more families not listed._
 
 _2 component(s) too large or too dense to enumerate (sizes 233, 661); their families are not reported._
 

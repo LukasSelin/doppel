@@ -9,7 +9,7 @@ HTTP framework; a small core surrounded by generated-looking binding and render 
 | Corpus | [gin](https://github.com/gin-gonic/gin) |
 | Pinned at | `v1.12.0` (`73726dc606796a025971fe451f0aa6f1b9b847f6`) |
 | Project since | 2014 |
-| doppel | `d3131e7` |
+| doppel | `9b5205c` |
 | Command | `doppel analyze . --tests exclude --moves=false --top 10` |
 
 Run from the corpus root, so every path below is corpus-relative.
@@ -24,18 +24,19 @@ Scanning . ...
 Learning concept vocabulary...
 Lexicon: 46 concepts (6 seeded, 40 emergent), 1267/3381 features above 182 df, 78 functions unlabeled
 Generating concept documents...
-Calibration: rate 0.01 over 20000 null pairs -> threshold 0.40, struct-min 0.49, family-min 0.40
+Calibration: rate 0.01 over 20000 null pairs -> threshold 0.40, struct-min 0.48, family-min 0.40
 Found 497 functions. Retrieving candidates...
 Retrieval: shape 209, concept 1633, call 609 -> 2124 unique pairs
   concept-only 64.1%  call-only 17.0%  suppressed-shape functions: 0  large identity buckets: 0  surviving labels: 1940
-Running structural comparison on 2124 pairs...
-  Concept views: 70 of 2124 compared pairs disagree with the taxonomy (4 vocabulary the tree misses, 66 kinship the vocabularies lack)
-  571 pairs remain after struct-min=0.49 filter
+  77 cross build-target pairs dropped (no build compiles both files)
+Running structural comparison on 2047 pairs...
+  Concept views: 70 of 2047 compared pairs disagree with the taxonomy (4 vocabulary the tree misses, 66 kinship the vocabularies lack)
+  619 pairs remain after struct-min=0.48 filter
 Culture: 37 concepts modeled, 151 associations, 30 unusual realizations
 Habitats: 5 modeled, 15 misfits (0 excused by subsystem), 1 subsystems; most uniform binding (norm 0.92), most diverse json (norm 0.63)
 Conventions: strongest c.MustBindWith+gin.*Context.MustBindWith (1.00), loosest gin.*Context.Header+gin.*Context.Set (0.22)
 Ecosystems: 442 profiled (365 dominance, 60 coalition, 0 conflict, 17 weak)
-Families: 32 over 58 components, 170 functions in a family, 216 edges completed
+Families: 26 over 54 components, 153 functions in a family, 241 edges completed
   2 pairs suppressed by max-per-func=2
 ```
 
@@ -206,6 +207,13 @@ Convention is how uniformly this corpus realizes a concept: `1.00` means every f
 
 Merge-worthy pairs are folded up to their packages: only pairs doppel judges worth consolidating are counted. An edge means two packages keep solving the same problem separately; a count on a node means the repetition is inside one package. Weights are **merge-worthy pairs**.
 
+```mermaid
+flowchart LR
+    p0["fs"]
+    p1["gin<br/>260 internal"]
+    p0 ---|"1"| p1
+```
+
 ### How settled each package is
 
 A package with at least five functions gets a habitat model: doppel learns what is normal there and measures how surprising each member is against it. **Norm** is how uniform the package's practice is. A **misfit** is a function alien to its package *and* to the wider subsystem around it — one that fits its neighbours a directory up is normal for this codebase and is not reported.
@@ -230,7 +238,7 @@ Most uniform is `binding` (norm `0.92`); most varied is `json` (norm `0.63`). 15
 
 Three channels propose candidates independently — shared rare *structure*, shared *concepts*, shared *calls* — and their union is what gets compared. This run: **2124 candidate pairs** (shape 209, concept 1633, call 609), of which 17% arrived on call evidence alone and 64% on concept evidence alone. A pair sharing none of the three is never compared, however alike it looks.
 
-The concept signal on each compared pair is read three ways — what the taxonomy asserts, what this corpus's frequencies say, and what the two sides' learned vocabularies share with no tree in between. On **70 of 2124** pairs the taxonomy and the vocabularies differ by at least 0.50: 4 where the vocabularies agree and the tree cannot see it, 66 where the tree asserts a kinship the vocabularies lack. Each such pair carries a `concept views` line saying which.
+The concept signal on each compared pair is read three ways — what the taxonomy asserts, what this corpus's frequencies say, and what the two sides' learned vocabularies share with no tree in between. On **70 of 2047** pairs the taxonomy and the vocabularies differ by at least 0.50: 4 where the vocabularies agree and the tree cannot see it, 66 where the tree asserts a kinship the vocabularies lack. Each such pair carries a `concept views` line saying which.
 
 Each function is also an arena where its candidate concepts compete for its evidence. 442 functions reached an equilibrium: **365** settled on a single concept, **60** on a coalition, **0** hold concepts this corpus says do not go together.
 
@@ -240,7 +248,7 @@ _2 further pairs were held back so no single function fills the report._
 
 **Compression ratio:** `5.31`x — this corpus's canonical function bodies contain **17647 AST nodes** in total, which hash-cons (two nodes count as the same subtree exactly when their kind and every child match, all the way down) to **3324 distinct subtree shapes**; the ratio is nodes divided by shapes, always >= 1.0, and it never feeds any score.
 
-**Nearest-neighbour code-shape:** of **497 functions**, **463** had a code-shape neighbour among the pairs retrieval actually scored — their best score's p50/p90/p99 are `0.48` / `1.00` / `1.00`, and 69% of them (318 of 463) already clear this run's threshold of `0.40`. This is **not an exhaustive nearest-neighbour search** (that would be a full pairwise comparison); it is bounded by the same three retrieval channels the pair list itself is bounded by, so the other 34 functions are excluded here as having no *scored* neighbour, not asserted to have none at all.
+**Nearest-neighbour code-shape:** of **497 functions**, **452** had a code-shape neighbour among the pairs retrieval actually scored — their best score's p50/p90/p99 are `0.46` / `1.00` / `1.00`, and 65% of them (293 of 452) already clear this run's threshold of `0.40`. This is **not an exhaustive nearest-neighbour search** (that would be a full pairwise comparison); it is bounded by the same three retrieval channels the pair list itself is bounded by, so the other 45 functions are excluded here as having no *scored* neighbour, not asserted to have none at all.
 
 ---
 
@@ -386,13 +394,13 @@ These carry a tag but look nothing like the other functions carrying it. Typical
 | `gin.*Context.ClientIP` <br/>`context.go:975` | `c.requestHeader+gin.*Context.requestHeader` | `0.18` | `0.80` | no near-duplicate |
 | `gin.*Context.Header` <br/>`context.go:1080` | `c.requestHeader+gin.*Context.requestHeader` | `0.23` | `0.80` | no near-duplicate |
 | `binding.*multipartRequest.TrySet` <br/>`binding/multipart_form_mapping.go:27` | `engine.MaxMultipartMemory+c.engine` | `0.09` | `0.66` | no near-duplicate |
-| `gin.*Context.NegotiateFormat` <br/>`context.go:1394` | `c.requestHeader+gin.*Context.requestHeader` | `0.24` | `0.80` | no near-duplicate |
 | `gin.WrapH` <br/>`utils.go:54` | `xml+runtime` | `0.31` | `0.66` | no near-duplicate |
 | `render.Redirect.WriteContentType` <br/>`render/redirect.go:29` | `bytesconv.StringToBytes+json.API` | `0.18` | `0.52` | no near-duplicate |
 | `binding.setArray` <br/>`binding/form_mapping.go:490` | `binding+nil` | `0.12` | `0.39` | no near-duplicate |
 | `gin.*responseWriter.Status` <br/>`response_writer.go:98` | `gin.*Context.Header+gin.*Context.Set` | `0.19` | `0.45` | no near-duplicate |
 | `gin.*Engine.addRoute` <br/>`gin.go:364` | `tree.method+tree.root` | `0.12` | `0.36` | no near-duplicate |
 | `binding.queryBinding.Bind` <br/>`binding/query.go:15` | `binding+nil` | `0.15` | `0.39` | no near-duplicate |
+| `gin.*Context.Next` <br/>`context.go:188` | `binding+nil` | `0.17` | `0.39` | no near-duplicate |
 
 _20 more unusual realizations not listed._
 
@@ -400,7 +408,7 @@ A row marked _no near-duplicate_ appears in no reported pair: nothing else in th
 
 ---
 
-_Not listed: 1 pair that would have ranked here (thin wrappers 1) and 224 below it, which doppel reads as something other than a merge. `--non-merges include` lists every pair._
+_Not listed: 1 pair that would have ranked here (thin wrappers 1) and 257 below it, which doppel reads as something other than a merge. `--non-merges include` lists every pair._
 
 ## Match #1 — Code-shape: `1.0000`
 
@@ -874,7 +882,7 @@ _Not listed: 1 pair that would have ranked here (thin wrappers 1) and 224 below 
 
 ## Families
 
-32 families, 170 functions in a family, largest 16 members; 216 edges scored here that retrieval never proposed
+26 families, 153 functions in a family, largest 17 members; 241 edges scored here that retrieval never proposed
 
 ### Family 1 — 6 members, every pair `>= 0.48` code-shape, evidence `3551`
 
@@ -912,7 +920,60 @@ flowchart LR
 | `gin.go:630` | `gin.*Engine.RunQUIC` | `(string, string, string) (error)` | delims.Left+delims.Right+engine.SetHTMLTemplate 0.63, http.Server+engine.Handler 0.53 |
 | `gin.go:645` | `gin.*Engine.RunListener` | `(net.Listener) (error)` | delims.Left+delims.Right+engine.SetHTMLTemplate 0.61, http.Server+engine.Handler 0.51 |
 
-### Family 2 — 5 members, every pair `>= 0.47` code-shape, evidence `717`
+### Family 2 — 8 members, every pair `>= 0.40` code-shape, evidence `736`  (14 edges scored here), interface implementations of `Render(http.ResponseWriter) (error)`, in package `render`
+
+```mermaid
+flowchart LR
+    m0["render.BSON.Render"]
+    m1["render.HTML.Render"]
+    m2["render.IndentedJSON.Render"]
+    m3["render.PureJSON.Render"]
+    m4["render.ProtoBuf.Render"]
+    m5["render.TOML.Render"]
+    m6["render.XML.Render"]
+    m7["render.YAML.Render"]
+    m0 --- m1
+    m0 --- m2
+    m0 --- m3
+    m0 --- m4
+    m0 --- m5
+    m0 --- m6
+    m0 --- m7
+    m1 --- m2
+    m1 --- m3
+    m1 --- m4
+    m1 --- m5
+    m1 --- m6
+    m1 --- m7
+    m2 --- m3
+    m2 --- m4
+    m2 --- m5
+    m2 --- m6
+    m2 --- m7
+    m3 --- m4
+    m3 --- m5
+    m3 --- m6
+    m3 --- m7
+    m4 --- m5
+    m4 --- m6
+    m4 --- m7
+    m5 --- m6
+    m5 --- m7
+    m6 --- m7
+```
+
+| Location | Function | Signature | Concepts |
+|---|---|---|---|
+| `render/bson.go:21` | `render.BSON.Render` | `(http.ResponseWriter) (error)` | API.Marshal+bytesconv.StringToBytes 0.58, binding+nil 0.45, json.Marshal+json.MarshalIndent 0.14 |
+| `render/html.go:89` | `render.HTML.Render` | `(http.ResponseWriter) (error)` | API.Marshal+bytesconv.StringToBytes 0.49, json.Marshal+json.MarshalIndent 0.15 |
+| `render/json.go:78` | `render.IndentedJSON.Render` | `(http.ResponseWriter) (error)` | API.Marshal+bytesconv.StringToBytes 0.61, bytesconv.StringToBytes+json.API 0.47, json.Marshal+json.MarshalIndent 0.18 |
+| `render/json.go:184` | `render.PureJSON.Render` | `(http.ResponseWriter) (error)` | API.Marshal+bytesconv.StringToBytes 0.50, json.Marshal+json.MarshalIndent 0.17 |
+| `render/protobuf.go:21` | `render.ProtoBuf.Render` | `(http.ResponseWriter) (error)` | API.Marshal+bytesconv.StringToBytes 0.56, binding+nil 0.42 |
+| `render/toml.go:21` | `render.TOML.Render` | `(http.ResponseWriter) (error)` | API.Marshal+bytesconv.StringToBytes 0.59, binding+nil 0.43 |
+| `render/xml.go:20` | `render.XML.Render` | `(http.ResponseWriter) (error)` | API.Marshal+bytesconv.StringToBytes 0.43, json.Marshal+json.MarshalIndent 0.27 |
+| `render/yaml.go:21` | `render.YAML.Render` | `(http.ResponseWriter) (error)` | API.Marshal+bytesconv.StringToBytes 0.59, binding+nil 0.43 |
+
+### Family 3 — 5 members, every pair `>= 0.47` code-shape, evidence `717`
 
 ```mermaid
 flowchart LR
@@ -941,7 +1002,7 @@ flowchart LR
 | `binding/xml.go:28` | `binding.decodeXML` | `(io.Reader, any) (error)` | delims.Left+delims.Right 0.63, binding+nil 0.45 |
 | `binding/yaml.go:29` | `binding.decodeYAML` | `(io.Reader, any) (error)` | delims.Left+delims.Right 0.62, binding+nil 0.44 |
 
-### Family 3 — 3 members, every pair `>= 0.45` code-shape, evidence `621`
+### Family 4 — 3 members, every pair `>= 0.45` code-shape, evidence `621`
 
 ```mermaid
 flowchart LR
@@ -958,35 +1019,6 @@ flowchart LR
 | `gin.go:272` | `gin.*Engine.LoadHTMLGlob` | `(string)` | delims.Left+delims.Right+engine.SetHTMLTemplate 0.60, delims.Left+delims.Right 0.59 |
 | `gin.go:288` | `gin.*Engine.LoadHTMLFiles` | `(...string)` | delims.Left+delims.Right 0.61, delims.Left+delims.Right+engine.SetHTMLTemplate 0.59 |
 | `gin.go:300` | `gin.*Engine.LoadHTMLFS` | `(http.FileSystem, ...string)` | delims.Left+delims.Right 0.60, delims.Left+delims.Right+engine.SetHTMLTemplate 0.58 |
-
-### Family 4 — 5 members, every pair `>= 0.53` code-shape, evidence `619`, interface implementations of `Render(http.ResponseWriter) (error)`, in package `render`
-
-```mermaid
-flowchart LR
-    m0["render.BSON.Render"]
-    m1["render.IndentedJSON.Render"]
-    m2["render.ProtoBuf.Render"]
-    m3["render.TOML.Render"]
-    m4["render.YAML.Render"]
-    m0 --- m1
-    m0 --- m2
-    m0 --- m3
-    m0 --- m4
-    m1 --- m2
-    m1 --- m3
-    m1 --- m4
-    m2 --- m3
-    m2 --- m4
-    m3 --- m4
-```
-
-| Location | Function | Signature | Concepts |
-|---|---|---|---|
-| `render/bson.go:21` | `render.BSON.Render` | `(http.ResponseWriter) (error)` | API.Marshal+bytesconv.StringToBytes 0.58, binding+nil 0.45, json.Marshal+json.MarshalIndent 0.14 |
-| `render/json.go:78` | `render.IndentedJSON.Render` | `(http.ResponseWriter) (error)` | API.Marshal+bytesconv.StringToBytes 0.61, bytesconv.StringToBytes+json.API 0.47, json.Marshal+json.MarshalIndent 0.18 |
-| `render/protobuf.go:21` | `render.ProtoBuf.Render` | `(http.ResponseWriter) (error)` | API.Marshal+bytesconv.StringToBytes 0.56, binding+nil 0.42 |
-| `render/toml.go:21` | `render.TOML.Render` | `(http.ResponseWriter) (error)` | API.Marshal+bytesconv.StringToBytes 0.59, binding+nil 0.43 |
-| `render/yaml.go:21` | `render.YAML.Render` | `(http.ResponseWriter) (error)` | API.Marshal+bytesconv.StringToBytes 0.59, binding+nil 0.43 |
 
 ### Family 5 — 7 members, every pair `>= 0.40` code-shape, evidence `613`  (5 edges scored here)
 
@@ -1032,5 +1064,5 @@ flowchart LR
 | `context.go:1270` | `gin.*Context.DataFromReader` | `(int, int64, string, io.Reader, map[string]string)` | binding+nil 0.48 |
 | `context.go:1313` | `gin.*Context.SSEvent` | `(string, any)` | binding+nil 0.63, c.requestHeader+gin.*Context.requestHeader 0.35, engine.MaxMultipartMemory+c.engine 0.30 |
 
-_27 more families not listed._
+_21 more families not listed._
 
