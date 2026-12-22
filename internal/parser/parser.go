@@ -125,41 +125,81 @@ func MethodName(u CodeUnit) string {
 	return strings.TrimPrefix(u.Name, u.ReceiverType+".")
 }
 
-// Parse extracts all CodeUnits from the file at the given path, dispatching
-// on its extension to the frontend that claims it. A file no frontend claims
-// returns nil, nil — that is how the extension allowlist keeps prose, config
-// and data out of the corpus by construction rather than by a heuristic that
-// tries to recognise code.
-func Parse(path string) ([]CodeUnit, error) {
+// ReceiverTypeName is the name of the type a receiver is written on, without
+// the pointer star or any generic instantiation, so *Pool[T] and Pool[U] both
+// read Pool.
+func ReceiverTypeName(receiver string) string {
+	r := strings.TrimPrefix(receiver, "*")
+	if i := strings.IndexByte(r, '['); i >= 0 {
+		r = r[:i]
+	}
+	return r
+}
+
+// File is what one source file contributes to a corpus: its functions, and
+// its declarations that are sets of named members.
+//
+// The two are separate slices of separate types because they are separate
+// populations. Every number the function pipeline prints is relative to the
+// functions it read, so a type that slipped into that list would move the
+// scores of functions nobody touched; with two Go types, it cannot.
+type File struct {
+	Lang  string
+	Units []CodeUnit
+	Types []TypeUnit
+	// TypesUnread says the frontend does not read type declarations, so an
+	// empty Types means "unknown" (see syntax.File.TypesUnread).
+	TypesUnread bool
+}
+
+// ParseFile reads the file at the given path, dispatching on its extension to
+// the frontend that claims it. A file no frontend claims returns the zero
+// File — that is how the extension allowlist keeps prose, config and data out
+// of the corpus by construction rather than by a heuristic that tries to
+// recognise code.
+func ParseFile(path string) (File, error) {
 	f, ok := frontendFor(path)
 	if !ok {
-		return nil, nil
+		return File{}, nil
 	}
 	src, err := os.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return File{}, err
 	}
 	return parseWith(f, path, src)
 }
 
-// ParseSource extracts CodeUnits from in-memory source, choosing the frontend
-// by the path's extension. It exists so tests — here, in the tagger and in
-// the lexicon — can parse inline snippets without touching disk, and so
-// `doppel query` can read a proposed function from stdin.
-func ParseSource(path string, src []byte) ([]CodeUnit, error) {
+// ParseSourceFile is ParseFile for in-memory source, the path supplying only
+// the extension and the recorded file name. `doppel query` reads a proposed
+// declaration from stdin through it.
+func ParseSourceFile(path string, src []byte) (File, error) {
 	f, ok := frontendFor(path)
 	if !ok {
-		return nil, nil
+		return File{}, nil
 	}
 	return parseWith(f, path, src)
 }
 
-func parseWith(fe Frontend, path string, src []byte) ([]CodeUnit, error) {
+// Parse is ParseFile's functions alone.
+func Parse(path string) ([]CodeUnit, error) {
+	f, err := ParseFile(path)
+	return f.Units, err
+}
+
+// ParseSource is ParseSourceFile's functions alone. It exists so tests — here,
+// in the tagger and in the lexicon — can parse inline snippets without
+// touching disk.
+func ParseSource(path string, src []byte) ([]CodeUnit, error) {
+	f, err := ParseSourceFile(path, src)
+	return f.Units, err
+}
+
+func parseWith(fe Frontend, path string, src []byte) (File, error) {
 	f, err := fe.Parse(path, src)
 	if err != nil || f == nil {
-		return nil, err
+		return File{}, err
 	}
-	return unitsFrom(*f), nil
+	return File{Lang: f.Lang, Units: unitsFrom(*f), Types: typesFrom(*f), TypesUnread: f.TypesUnread}, nil
 }
 
 // Certain builds memberships asserted without reservation — confidence 1.0.

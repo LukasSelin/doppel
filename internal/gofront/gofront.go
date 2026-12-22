@@ -75,6 +75,7 @@ func Parse(filename string, src []byte) (*syntax.File, error) {
 		Generated: ast.IsGenerated(f),
 		Imports:   goImports(f),
 		Targets:   Targets(filename, f),
+		Types:     typeDecls(fset, f),
 	}
 
 	for _, decl := range f.Decls {
@@ -209,9 +210,12 @@ func extractReceiverType(fd *ast.FuncDecl) string {
 // unnameFuncTypes), so the text is the type and not the type as spelled: this
 // one string is both what the signature component of code-shape scores and
 // what the sig: line prints.
-func printType(expr ast.Expr) string {
+func printType(expr ast.Expr) string { return renderType(unnameFuncTypes(expr)) }
+
+// renderType is printType's rendering half, for a type already rewritten.
+func renderType(expr ast.Expr) string {
 	var buf bytes.Buffer
-	if err := printer.Fprint(&buf, token.NewFileSet(), unnameFuncTypes(expr)); err != nil {
+	if err := printer.Fprint(&buf, token.NewFileSet(), expr); err != nil {
 		return ""
 	}
 	return strings.Join(strings.Fields(buf.String()), " ")
@@ -233,70 +237,80 @@ func printType(expr ast.Expr) string {
 // Keeping positions keeps every type with no function inside it
 // byte-identical to its old rendering.
 func unnameFuncTypes(expr ast.Expr) ast.Expr {
+	return rewriteType(expr, func(leaf ast.Expr) ast.Expr { return leaf })
+}
+
+// rewriteType is the copying walk behind unnameFuncTypes, with the leaves of
+// the type — a bare name, a package-qualified one, anything it does not know —
+// handed to leaf. qualifier.render is the other caller: it names the package of
+// every leaf. An array's length is an expression, not a type, and is kept.
+func rewriteType(expr ast.Expr, leaf func(ast.Expr) ast.Expr) ast.Expr {
 	switch n := expr.(type) {
 	case *ast.FuncType:
 		c := *n
-		c.Params = unnamedFields(n.Params)
-		c.Results = unnamedFields(n.Results)
+		c.Params = unnamedFields(n.Params, leaf)
+		c.Results = unnamedFields(n.Results, leaf)
 		return &c
 	case *ast.StarExpr:
 		c := *n
-		c.X = unnameFuncTypes(n.X)
+		c.X = rewriteType(n.X, leaf)
 		return &c
 	case *ast.ParenExpr:
 		c := *n
-		c.X = unnameFuncTypes(n.X)
+		c.X = rewriteType(n.X, leaf)
 		return &c
 	case *ast.Ellipsis:
 		c := *n
-		c.Elt = unnameFuncTypes(n.Elt)
+		c.Elt = rewriteType(n.Elt, leaf)
 		return &c
 	case *ast.ArrayType:
 		c := *n
-		c.Elt = unnameFuncTypes(n.Elt)
+		c.Elt = rewriteType(n.Elt, leaf)
 		return &c
 	case *ast.MapType:
 		c := *n
-		c.Key = unnameFuncTypes(n.Key)
-		c.Value = unnameFuncTypes(n.Value)
+		c.Key = rewriteType(n.Key, leaf)
+		c.Value = rewriteType(n.Value, leaf)
 		return &c
 	case *ast.ChanType:
 		c := *n
-		c.Value = unnameFuncTypes(n.Value)
+		c.Value = rewriteType(n.Value, leaf)
 		return &c
 	case *ast.StructType:
 		c := *n
-		c.Fields = namedFields(n.Fields)
+		c.Fields = namedFields(n.Fields, leaf)
 		return &c
 	case *ast.InterfaceType:
 		c := *n
-		c.Methods = namedFields(n.Methods)
+		c.Methods = namedFields(n.Methods, leaf)
 		return &c
 	case *ast.IndexExpr:
 		c := *n
-		c.Index = unnameFuncTypes(n.Index)
+		c.X = rewriteType(n.X, leaf)
+		c.Index = rewriteType(n.Index, leaf)
 		return &c
 	case *ast.IndexListExpr:
 		c := *n
+		c.X = rewriteType(n.X, leaf)
 		c.Indices = make([]ast.Expr, len(n.Indices))
 		for i, x := range n.Indices {
-			c.Indices[i] = unnameFuncTypes(x)
+			c.Indices[i] = rewriteType(x, leaf)
 		}
 		return &c
 	}
-	return expr
+	return leaf(expr)
 }
 
 // unnamedFields is a function type's parameter or result list with its names
 // gone. "a, b int" becomes two unnamed int fields rather than one, so arity
 // survives exactly as goParams keeps it for the declaration's own parameters.
-func unnamedFields(fl *ast.FieldList) *ast.FieldList {
+func unnamedFields(fl *ast.FieldList, leaf func(ast.Expr) ast.Expr) *ast.FieldList {
 	if fl == nil {
 		return nil
 	}
 	out := &ast.FieldList{Opening: fl.Opening, Closing: fl.Closing}
 	for _, f := range fl.List {
-		t := unnameFuncTypes(f.Type)
+		t := rewriteType(f.Type, leaf)
 		for range max(len(f.Names), 1) {
 			out.List = append(out.List, &ast.Field{Type: t})
 		}
@@ -307,14 +321,14 @@ func unnamedFields(fl *ast.FieldList) *ast.FieldList {
 // namedFields copies a struct's fields or an interface's methods with their
 // names, tags and comments intact, rewriting only the function types inside
 // their types.
-func namedFields(fl *ast.FieldList) *ast.FieldList {
+func namedFields(fl *ast.FieldList, leaf func(ast.Expr) ast.Expr) *ast.FieldList {
 	if fl == nil {
 		return nil
 	}
 	out := &ast.FieldList{Opening: fl.Opening, Closing: fl.Closing, List: make([]*ast.Field, len(fl.List))}
 	for i, f := range fl.List {
 		c := *f
-		c.Type = unnameFuncTypes(f.Type)
+		c.Type = rewriteType(f.Type, leaf)
 		out.List[i] = &c
 	}
 	return out

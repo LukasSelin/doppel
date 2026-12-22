@@ -3,9 +3,7 @@ package analyzer
 import (
 	"path"
 	"path/filepath"
-	"strings"
 
-	"github.com/LukasSelin/doppel/internal/ontology"
 	"github.com/LukasSelin/doppel/internal/parser"
 )
 
@@ -97,7 +95,7 @@ func InterfaceImpl(a, b parser.CodeUnit) *KindNote {
 	// must not pass. In different packages, two types named driver are two
 	// types: moby's ipvlan and macvlan drivers each implement Join on their
 	// own *driver.
-	if bareReceiver(a.ReceiverType) == bareReceiver(b.ReceiverType) && a.Package == b.Package {
+	if parser.ReceiverTypeName(a.ReceiverType) == parser.ReceiverTypeName(b.ReceiverType) && a.Package == b.Package {
 		return nil
 	}
 	if a.Signature == "" || a.Signature != b.Signature {
@@ -158,7 +156,7 @@ func forkStem(a, b parser.CodeUnit) (string, bool) {
 	case a.ReceiverType == "" || b.ReceiverType == "":
 		return "", false
 	}
-	ra, rb := bareReceiver(a.ReceiverType), bareReceiver(b.ReceiverType)
+	ra, rb := parser.ReceiverTypeName(a.ReceiverType), parser.ReceiverTypeName(b.ReceiverType)
 	ma, mb := parser.MethodName(a), parser.MethodName(b)
 	if ma == mb {
 		return stemPair(ra, rb)
@@ -261,16 +259,6 @@ func relation(a, b parser.CodeUnit) string {
 
 func unitDir(u parser.CodeUnit) string {
 	return path.Dir(filepath.ToSlash(u.File))
-}
-
-// bareReceiver strips the pointer star and any generic instantiation, so
-// *Pool[T] and Pool[U] compare as Pool.
-func bareReceiver(r string) string {
-	r = ontology.NormalizeReceiver(r)
-	if i := strings.IndexByte(r, '['); i >= 0 {
-		r = r[:i]
-	}
-	return r
 }
 
 func distinct(a, b string) []string {

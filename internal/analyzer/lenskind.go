@@ -199,7 +199,7 @@ func Mirror(a, b parser.CodeUnit) *KindNote {
 	if (a.ReceiverType == "") != (b.ReceiverType == "") {
 		return nil
 	}
-	if bareReceiver(a.ReceiverType) != bareReceiver(b.ReceiverType) {
+	if parser.ReceiverTypeName(a.ReceiverType) != parser.ReceiverTypeName(b.ReceiverType) {
 		return nil
 	}
 	if relation(a, b) != RelationSamePackage {
