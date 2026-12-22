@@ -126,7 +126,9 @@ func IsTestUnit(u CodeUnit) bool {
 // merged, and on a SIMD-heavy corpus they filled half the report. Unlike the
 // test rule this one does not pick a population: both sides stay in the
 // corpus and in every statistic, because both are code the repository
-// maintains. Only the pair is refused.
+// maintains. Only the pair is refused. The same goes for one Go function
+// declared twice in one package under opposite build tags (redeclares): the
+// compiler rejects any build holding both.
 func SameBuildUnit(a, b CodeUnit) bool {
 	if a.Lang != b.Lang {
 		return false
@@ -138,10 +140,14 @@ func SameBuildUnit(a, b CodeUnit) bool {
 }
 
 // CoBuildable reports whether some build could compile both units: either is
-// unconstrained, or their target sets meet. It is the third rule of
-// SameBuildUnit, exported so a caller can count what it refused separately.
+// unconstrained or their target sets meet, and the two are not one Go name
+// declared twice. It is the third rule of SameBuildUnit, exported so a caller
+// can count what it refused separately.
 func CoBuildable(a, b CodeUnit) bool {
-	return a.Targets == 0 || b.Targets == 0 || a.Targets&b.Targets != 0
+	if a.Targets != 0 && b.Targets != 0 && a.Targets&b.Targets == 0 {
+		return false
+	}
+	return !redeclares(a, b)
 }
 
 // LangOf reports which language claims a path, and whether any does. It is

@@ -446,4 +446,6 @@ Platform-specific files stay in the population but are never paired across targe
 alike they look. Doppel reads the same two things the toolchain reads, the GOOS/GOARCH filename
 suffix and the build constraint, and drops the pair. Tags that are not a platform (`purego`,
 `cgo`, custom tags) are assumed settable either way, so a split made only by one of those is
-still reported.
+still reported — unless the two sides are one Go name declared twice in the same package. The
+compiler rejects a build with both, so those are two versions of one function behind opposite
+tags, and the pair is dropped too.

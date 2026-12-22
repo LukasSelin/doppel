@@ -2845,6 +2845,16 @@ non-zero), the calibration null, the bench harness, and family edge completion â
 checked `SameBuildUnit` before, so completion could hand back a test/prod edge under
 `--tests include` as well.
 
+**One Go name declared twice in one package is refused too** (`redeclares`, in
+`parser/go_parser.go`, called from `CoBuildable`). The target sets read a custom tag
+permissively, so `//go:build dedupelabels` and its negation both reach every port, but the
+compiler rejects a build that holds both declarations, so the two are alternatives and neither
+can be merged into the other. It is Go's rule only: a Java overload is two functions one build
+compiles. `init` and `_` are exempt because Go lets a package repeat them. Measured at the default
+operating point with no report caps, prometheus loses 99 of 13 051 pairs (74 merge-worthy), moby
+3, hugo 2, gin 1, the other three rungs none; no calibrated floor and no top 20 moved. The refused
+pairs are counted in the same `cross build-target pairs dropped` line.
+
 Why it exists: on a SIMD-heavy corpus the per-architecture twins were 14 of the top 30 pairs
 and all of the top five families, none of them mergeable. Measured on the ladder: moby drops
 1 788 cross-target candidates and prometheus 66 (one top-20 pair, `statfs_linux_386` against a
