@@ -347,6 +347,10 @@ type Import struct {
 // unconstrained — every language without conditional compilation, and every
 // Go file without a GOOS/GOARCH suffix or build constraint — which is what
 // keeps the zero value honest for a frontend that never sets it.
+//
+// Variant is set on a conditionally compiled file and nil on every other. It
+// carries what Targets cannot say: that two files are alternatives to each
+// other under a condition no target decides.
 type File struct {
 	Path      string
 	Package   string
@@ -354,5 +358,23 @@ type File struct {
 	Imports   []Import
 	Generated bool
 	Targets   uint64
+	Variant   *Variant
 	Funcs     []Func
+}
+
+// Variant is one conditionally compiled file's side of a choice. Two files of
+// one package compiled under different conditions that declare the same name
+// can never be in one build, because the language rejects the second
+// declaration. The declarations are therefore evidence that the two are
+// alternatives, and it holds where the conditions themselves do not show it.
+//
+// Every unit of a file shares one Variant, so it is read-only once built.
+type Variant struct {
+	// Constraint is the file's condition in the frontend's own spelling, and
+	// "" when Targets already says all of it. Only equality means anything
+	// to a consumer.
+	Constraint string
+
+	// Decls are the names a package may declare once per build, ascending.
+	Decls []string
 }
