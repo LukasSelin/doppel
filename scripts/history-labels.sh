@@ -40,29 +40,22 @@ HIST_ROOT="${DOPPEL_HISTORY:-$CACHE/doppel-git-history}"
 HIST="$HIST_ROOT/$CORPUS"
 OUT="${OUT:-$HIST_ROOT/$CORPUS.history.labels.json}"
 
-# Repo URL and pinned commit come from the bench manifest, the one place they
-# are written down.
+# Repo URL and pinned commit come from the bench manifest.
 # A corpus outside the ladder names its own repo (-r) and must name its pin:
 # there is no manifest commit to fall back on, and no benchmark rung to score
 # the labels against, so the pin is simply the revision whose pairs get judged.
-MANIFEST="$MODULE/internal/bench/corpora.go"
-field() { awk -v n="\"$CORPUS\"" -v f="$1" '$0 ~ "Name:" && index($0, n) {on=1} on && $0 ~ f":" {gsub(/[",]/, "", $2); print $2; exit}' "$MANIFEST"; }
-REPO_URL="${REPO_URL:-$(field Repo)}"
-PIN="${PIN:-$(field Commit)}"
+. "$MODULE/scripts/history-clone.sh"
+REPO_URL="${REPO_URL:-$(manifest_field Repo)}"
+PIN="${PIN:-$(manifest_field Commit)}"
 if [ -z "$REPO_URL" ] || [ -z "$PIN" ]; then
-  echo "corpus $CORPUS is not in $MANIFEST; pass -r <repo url> and -p <pin>" >&2
+  echo "corpus $CORPUS is not in the ladder manifest; pass -r <repo url> and -p <pin>" >&2
   exit 1
 fi
 
-if [ ! -d "$HIST/.git" ]; then
-  echo "cloning full history of $CORPUS into $HIST" >&2
-  mkdir -p "$HIST_ROOT"
-  # --no-checkout: the labeller reads objects, never the working tree, and a
-  # checkout is where Windows fails — moby's testdata paths exceed MAX_PATH.
-  git clone -q --no-checkout "$REPO_URL" "$HIST"
-else
-  git -C "$HIST" fetch -q origin
-fi
+# The walk runs to the default branch's head, so an existing clone is always
+# brought up to date, not only when it lacks the pin.
+[ -d "$HIST/.git" ] && git -C "$HIST" fetch -q origin
+history_clone "$REPO_URL" "$PIN"
 UNTIL="${UNTIL:-$(git -C "$HIST" symbolic-ref --short refs/remotes/origin/HEAD)}"
 
 WORK=$(mktemp -d)

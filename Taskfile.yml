@@ -159,11 +159,11 @@ tasks:
       - ./scripts/history-labels.sh -c {{.CORPUS}} {{if .OUT}}-o {{.OUT}}{{end}}
 
   cost-study:
-    desc: "Measure whether doppel's flagged pairs at T cost maintainers anything over T..pin, against matched controls (CORPUS=cobra OUT=<dir>; see examples/cost-study.md)"
+    desc: "Measure whether doppel's flagged pairs at T cost maintainers anything over T..pin, against matched controls (CORPUS=cobra OUT=<dir>; REPO=<url> PIN=<commit> for a repository outside the ladder; see examples/cost-study.md)"
     vars:
       CORPUS: '{{.CORPUS | default "cobra"}}'
     cmds:
-      - ./scripts/cost-study.sh -c {{.CORPUS}} {{if .OUT}}-o {{.OUT}}{{end}}
+      - ./scripts/cost-study.sh -c {{.CORPUS}} {{if .REPO}}-r {{.REPO}}{{end}} {{if .PIN}}-p {{.PIN}}{{end}} {{if .OUT}}-o {{.OUT}}{{end}}
 
   cost-study-summary:
     desc: "Turn cost-study JSON files into the summary tables (FILES='/abs/a.cost.json /abs/b.cost.json', absolute paths; OUT=<summary.md> SAMPLES=<samples.md>)"
@@ -220,17 +220,22 @@ tasks:
         cmd: go run -C scripts/historylabel . compare-summary -bootstrap {{.ITEM}} -reference {{.R}} -overlap -out {{.O}}/clone-outcomes.{{.ITEM}}.md {{range splitList " " .CORPORA}}{{$.C}}/{{.}}.clone-outcomes.json {{end}}
 
   rolling-origin:
-    desc: "Rank a corpus at earlier origins T_k under both outcome studies' methods, and judge each on its own window T_k..T_k-1 (CORPUS=cobra ORIGINS='2 3' OUT=<dir>; see examples/rolling-origin.md)"
+    desc: "Rank a corpus at earlier origins T_k under both outcome studies' methods, and judge each on its own window T_k..T_k-1 (CORPUS=cobra ORIGINS='2 3' STUDIES='ranker clones' OUT=<dir>; REPO=<url> PIN=<commit> for a repository outside the ladder; see examples/rolling-origin.md)"
     vars:
       CORPUS: '{{.CORPUS | default "cobra"}}'
       ORIGINS: '{{.ORIGINS | default "2 3"}}'
     cmds:
-      - ./scripts/rolling-origin.sh -c {{.CORPUS}} -k "{{.ORIGINS}}" {{if .OUT}}-o {{.OUT}}{{end}}
+      - ./scripts/rolling-origin.sh -c {{.CORPUS}} {{if .REPO}}-r {{.REPO}}{{end}} {{if .PIN}}-p {{.PIN}}{{end}} -k "{{.ORIGINS}}" {{if .STUDIES}}-s "{{.STUDIES}}"{{end}} {{if .OUT}}-o {{.OUT}}{{end}}
 
   rolling-origin-summary:
     desc: "Pool the committed outcome files over every origin into examples/rolling-origin/summary.md"
     cmds:
       - go run -C scripts/historylabel . rolling-summary -origins {{.ROOT_DIR}}/examples/rolling-origin -out {{.ROOT_DIR}}/examples/rolling-origin/summary.md {{.ROOT_DIR}}/examples/ranker-outcomes/*.outcomes.json {{.ROOT_DIR}}/examples/clone-outcomes/*.clone-outcomes.json {{.ROOT_DIR}}/examples/rolling-origin/*.json
+
+  size-summary:
+    desc: "Pool any size-outcome JSON files at matched depth under the paired-clustered bootstrap (FILES='/abs/a.o1.size-outcomes.json ...', absolute paths; ORIGINS_DIR=<dir of <corpus>.origins.tsv> OUT=<summary.md>)"
+    cmds:
+      - go run -C scripts/historylabel . size-summary {{if .ORIGINS_DIR}}-origins {{.ORIGINS_DIR}}{{end}} {{if .OUT}}-out {{.OUT}}{{end}} {{.FILES}}
 
   size-aware-rank:
     desc: "Rank a corpus under the clone-outcome methods and the size-aware variants, at the cost study's T (development) and at earlier origins (test), judged under -sweep-scope commit (CORPUS=cobra ORIGINS='2 3' OUT=<dir>; see examples/size-aware-rank.md)"
