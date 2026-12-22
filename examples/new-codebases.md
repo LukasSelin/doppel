@@ -1,10 +1,11 @@
 # Do doppel's two best outcome results hold on codebases nobody has looked at?
 
-> **Status: DRAFT, not registered.** No outcome has been read for any
-> repository this study would use. The decisions are settled and the code
-> exists; it becomes a pre-registration when this notice is replaced in a
-> commit of its own. Until then every line may change. After that none may, and
-> `scripts/new-codebases.sh judge` refuses to run before it.
+> **Status: REGISTERED on 2026-12-22.** No outcome has been read for any
+> repository this study would use. Nothing below this notice changes from here:
+> results go in a section of their own, and any departure from the text is
+> recorded there, not edited in. The study runs on the code at `d3067306b`, the
+> merge of #117, which this commit leaves unchanged. Select and judge from a
+> branch that starts at this commit, not from a newer `master`.
 
 A measurement, not a scoring change: no production default moves, whatever the
 result.
