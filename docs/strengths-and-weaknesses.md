@@ -2,7 +2,8 @@
 
 An assessment of commit `0e1b1b8`, made on 2026-12-22 by reading the code, running the tests and
 running doppel on itself, on the seven pinned example projects and on the Python standard library.
-It describes that commit and will go out of date.
+It describes that commit and will go out of date. Notes marked **Update** record what has changed since;
+the rest is as first written.
 
 Numbers under **Measured** were produced for this document on a 4-core Linux machine with Go 1.27.5.
 Numbers under **Reported** come from the project's own studies in [`examples/`](../examples/) and
@@ -20,7 +21,7 @@ the top 20. The project's studies also do not establish that its ranking beats a
 detector.
 
 The cheapest serious problem to fix is that a Go file with a syntax error is dropped without a
-warning.
+warning. **Update, 2026-12-22:** fixed in [#119](https://github.com/LukasSelin/doppel/pull/119).
 
 ## Strengths
 
@@ -149,6 +150,11 @@ automatic thresholds for that run.
 
 ### 4. Some input problems are silent
 
+**Update, 2026-12-22:** [#119](https://github.com/LukasSelin/doppel/pull/119) fixed the first two
+problems below. A Go file with a syntax error is now named in a warning, and the run continues without
+it. A path that does not exist is now an error with exit code 1. Skipped files are still not counted,
+and a subdirectory that cannot be read is still skipped without a warning.
+
 **Measured.**
 
 - **A Go file with a syntax error disappears.** The run prints no warning, does not mention the file
@@ -223,7 +229,8 @@ costing very roughly 100,000 tokens before any work starts. It mixes rules a con
 with the history of past experiments, and parts are out of date:
 
 - It says no release has binaries yet. Five do, v0.1.1 to v0.2.3.
-- It contradicts itself on whether parse errors are warned about (weakness 4).
+- It contradicts itself on whether parse errors are warned about (weakness 4). **Update,
+  2026-12-22:** corrected in #119.
 - It lists the untested packages as "`clique`, `clique`".
 
 `README.md` has the same problem in places. It still describes the dashboard as a map with
@@ -268,7 +275,8 @@ These are deliberate choices rather than defects:
 
 ## Suggested order of work
 
-1. Warn about skipped files and fail on a missing path (weakness 4).
+1. Warn about skipped files and fail on a missing path (weakness 4). **Update, 2026-12-22:** done in
+   #119.
 2. Run the quality benchmark in CI (weakness 5).
 3. Stop the shared-context filter from hiding near-identical copies (weakness 3).
 4. Split `CLAUDE.md` and correct the outdated statements (weakness 10).
