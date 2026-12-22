@@ -1,10 +1,10 @@
 # Do doppel's two best outcome results hold on codebases nobody has looked at?
 
 > **Status: DRAFT, not registered.** No outcome has been read for any
-> repository this study would use. It becomes a pre-registration when the open
-> decisions below are settled, the two missing pieces of code exist, and this
-> notice is replaced in a commit of its own. Until then every line may change.
-> After that none may.
+> repository this study would use. The decisions are settled and the code
+> exists; it becomes a pre-registration when this notice is replaced in a
+> commit of its own. Until then every line may change. After that none may, and
+> `scripts/new-codebases.sh judge` refuses to run before it.
 
 A measurement, not a scoring change: no production default moves, whatever the
 result.
@@ -28,33 +28,43 @@ would happen on these five again, not on a sixth.
 More depth or more windows of the same five cannot fix that. New repositories
 can.
 
-## Open decisions
+## Decisions
 
-Each has a proposed answer, used in the text below.
+Settled on 2026-12-22, each as proposed.
 
-1. **The two primary questions.** Proposed: the two above, because both are
-   published claims with a direction to confirm.
-2. **How many repositories.** Proposed: 30. See *Sample size*.
-3. **The sampling frame.** Proposed: public Go repositories with at least
-   10,000 stars, created before December 2019. That favours popular
-   applications and says nothing about small or private code.
-4. **Where it runs.** It needs full-history clones of the public repositories
-   it selects. The session that drafted this may read only
-   `LukasSelin/doppel`.
+1. **The two primary questions** are the two above. Both are published claims
+   with a direction to confirm.
+2. **30 repositories.** See *Sample size*.
+3. **The sampling frame** is public Go repositories with at least 10,000 stars,
+   created before December 2019. That favours popular applications and says
+   nothing about small or private code.
+4. **Where it runs**: anywhere that may clone the public repositories it
+   selects. The session that wrote this may read only `LukasSelin/doppel`, so
+   it cannot run there.
 
-## Before this is registered
+## The code that decides
 
-- **The selection driver**: the walk under *Repositories*, as a script writing
-  `new-codebases/selection.tsv`. `scripts/rolling-origin.sh -r <url> -p <pin>
-  -l` already does the per-repository half.
-- **The repository-level bootstrap** under *Interval and rule*, in
-  `scripts/historylabel`, with tests, one of them a simulation that two equal
-  methods are called different no more often than the stated rate.
+```
+scripts/new-codebases.sh select     # the walk under Repositories -> selection.tsv
+scripts/new-codebases.sh judge      # every accepted window -> <corpus>.o<k>.size-outcomes.json
+scripts/new-codebases.sh summary    # the rule under Interval and rule -> summary.md
+```
 
-Both are committed before registration, so the rule that decides is code and
-not a description.
+`select` and `judge` add no rule of their own to `scripts/rolling-origin.sh`;
+they enforce the ones below. All three were rehearsed end to end on copies of
+this repository's own history, re-dated to look several years old.
 
-## Pre-registration (draft)
+**The interval changed after the first draft.** The draft specified a two-level
+bootstrap, resampling repositories and then pairs inside them, and required a
+simulation that two equal methods are called different no more often than
+stated. It failed that. Drawing 30 repositories from the ladder's own observed
+differences, equal methods were called different in 2.9% of studies on H2, and
+in 4.8% with 60% of the repositories quiet, against a stated 2.5%. It also
+counted the noise inside a repository twice, so on H1 it found an effect 70% of
+the published size in 54% of studies. The rule below replaces it. That
+simulation was not kept; the one for the rule in use is a test.
+
+## Pre-registration
 
 ### What was seen before this was written
 
@@ -69,6 +79,8 @@ not a description.
 - **The frame's metadata**: name, creation date, stars, last push, size. No
   other repository in it was cloned or analysed, so how many of them qualify
   is not known.
+- **The rule was chosen** by simulating from those same 14 committed files. No
+  new repository informed it.
 
 ### Repositories
 
@@ -110,8 +122,8 @@ rolling-origin's rules, unchanged.
 
 **Accepted.** Walk the order and take a repository when all of these hold:
 
-1. it shares no root commit with the ladder or with a repository already taken,
-   so a fork's history is not counted twice;
+1. it shares no root commit with an excluded repository, a ladder rung or a
+   repository already taken, so a fork's history is not counted twice;
 2. windows 1 and 2 are both units, window 1 at the two-year step;
 3. it has at most 20,000 functions at T_1, because the all-pairs detectors are
    quadratic. moby has about 8,000.
@@ -119,9 +131,15 @@ rolling-origin's rules, unchanged.
 Stop at **30 accepted**, or at the end of the frame. Window 3 is used where it
 is a unit. None of the rules reads an outcome.
 
+A repository that can no longer be cloned, or that cannot be run at all, is
+**withdrawn** by hand with a recorded reason, and the next in order takes its
+place. A failed clone stops the walk instead of skipping ahead, so a network
+error cannot change the sample.
+
 Every candidate walked, its decision and the reason, and every accepted
 repository's pin and origins are committed as `new-codebases/selection.tsv`
-**before anything is judged**.
+**before anything is judged**. The excluded repositories' root commits go into
+`new-codebases/excluded-roots.tsv` beside it.
 
 ### Methods and judge
 
@@ -152,16 +170,24 @@ length is known before the window is read, so this cannot select on outcomes.
 
 - **Estimate.** `D` = the mean over repositories of the mean of `d` over that
   repository's scored units. Each repository counts once.
-- **Interval.** A two-level bootstrap, 2,000 replicates, fixed seed. Each
-  replicate draws repositories with replacement, as many as were scored. For
-  each one drawn, every unit takes a fresh paired-clustered replicate, the
-  scheme `size-summary` already uses.
+- **Interval.** 97.5%, from random subsets of the repositories (Hartigan's
+  typical values): keep each repository with probability one half, average the
+  ones kept, repeat 1,999 times with a fixed seed, and take the 25th smallest
+  and 25th largest mean.
+- **What that guarantees.** It is the sign-flip test over repositories written
+  as an interval. If the two methods are interchangeable, repository by
+  repository, it excludes 0 at most 2.5% of the time, whatever the differences
+  look like and however many repositories are quiet. Pairs inside a repository
+  are not resampled: the noise they carry is already in the spread between
+  repositories.
+- **About seven repositories must differ**, all in one direction, before it can
+  exclude 0. With four or five scored it is infinite.
 - **No floor on events.** `size-aware-rank.md` pooled only units with three or
   more independent events, because its bootstrap could not resolve the others.
-  Resampling repositories can, and dropping quiet ones would select on the
-  outcome. A repository with no events counts as `d = 0`.
-- **Two questions, one error rate.** Each reads a **97.5%** percentile
-  interval, so the chance of any false "beats" across both stays near 5%.
+  Repositories can, and dropping quiet ones would select on the outcome. A
+  repository with no events counts as `d = 0`.
+- **Two questions, one error rate.** Each reads a **97.5%** interval, so
+  the chance of any false "beats" across both is at most 5%.
 - **Verdict.** X **beats** Y when the interval is above 0, Y beats X when it is
   below 0, and otherwise the two are **not distinguishable**, reported without
   reinterpretation.
@@ -182,19 +208,39 @@ merges, and outcomes cannot see that cost.
 From the 14 committed size-aware files, at the depth floor above, taking each
 repository's mean `d`:
 
-| | repositories | mean | SD between repositories | needed for 80% power at that mean | detectable with 30 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| H1 | 4 | +0.046 | 0.059 | 16 | 0.033 (72% of the mean) |
-| H2 | 5 | +0.011 | 0.014 | 15 | 0.008 (69% of the mean) |
+| | repositories | mean | SD between repositories |
+| --- | ---: | ---: | ---: |
+| H1 | 4 | +0.046 | 0.059 |
+| H2 | 5 | +0.011 | 0.014 |
 
 cobra drops out of H1 because dupl never lists 20 pairs there. These rows
 include the windows K-size was developed on, so its mean is flattering.
 
-Fifteen or sixteen would do if the published effects were exact. They are more
-likely too large, since they were noticed for being large, and **30 still finds
-them at about 70% of their size**. The spread is estimated from four or five
-repositories, so all of this is rough. If the true effects are half the
-published ones, 30 will probably not find them.
+How often the rule finds the effect, in 2,000 simulated studies a row, each
+drawing its repositories from the ones above (`TestRepoRuleRates`):
+
+| true effect, against the published one | how the simulation makes it | repositories | H1 found | H2 found |
+| --- | --- | ---: | ---: | ---: |
+| none | the methods swapped in half | 30 | 2.6% | 2.6% |
+| none | and 60% of repositories quiet | 30 | 1.7% | 1.4% |
+| none | and 80% quiet | 30 | 0.9% | 0.6% |
+| 70% | swapped in 15% | 30 | 70% | 70% |
+| 50% | swapped in 25% | 30 | 36% | 37% |
+| 40% | 60% quiet, none swapped | 30 | 67% | 90% |
+| 28% | 60% quiet, swapped in 15% | 30 | 29% | 34% |
+| 70% | swapped in 15% | 40 | 82% | 84% |
+| 70% | swapped in 15% | 60 | 95% | 96% |
+| 50% | swapped in 25% | 60 | 67% | 68% |
+
+The first three rows are the error rate, which must stay near or below 2.5%;
+2,000 studies measure it to about ±0.7 points.
+
+**30 finds effects 70% of the published size in about 70% of studies**, not the
+80% the first draft implied. The published effects are more likely too large
+than too small, since they were noticed for being large. If the true ones are
+half as big, 30 will probably not find them, and "not distinguishable" will mean
+"smaller than published or absent", not "absent". The spread is estimated from
+four or five repositories, so all of this is rough.
 
 ### Reported, deciding nothing
 
@@ -209,11 +255,12 @@ published ones, 30 will probably not find them.
 ### Conduct
 
 - Judging starts only after `selection.tsv` is committed. The summary runs once,
-  after every unit is judged. No outcome file is opened before that.
+  after every unit is judged. No outcome file is opened before that. `judge`
+  refuses to start early, and `summary` prints nothing while a window is missing.
 - Nothing is added after the summary has run, whatever it says.
 - A unit that takes over two hours or runs out of memory is reported as **not
-  run**. A repository is replaced by the next in order only if that happens
-  before any of its windows is judged.
+  run**, in `new-codebases/not-run.tsv`. A repository is withdrawn and replaced
+  by the next in order only if that happens before any of its windows is judged.
 
 ### Validity checks
 
