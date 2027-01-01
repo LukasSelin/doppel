@@ -266,7 +266,7 @@ func studyMain(args []string) {
 	k := fs.Int("controls", 3, "matched controls per treated pair")
 	outPath := fs.String("out", "", "write the study JSON here")
 	fs.IntVar(&minCochanges, "min-cochanges", minCochanges, "as for labelling")
-	fs.Parse(args)
+	_ = fs.Parse(args) // ExitOnError: does not return an error
 	if *repoDir == "" || *snapPath == "" || *reportPath == "" || *since == "" || *pin == "" || *outPath == "" {
 		fs.Usage()
 		os.Exit(2)

@@ -333,7 +333,7 @@ func repoSummaryMain(args []string) {
 	dir := fs.String("dir", "", "directory of <corpus>.o<k>.size-outcomes.json")
 	notRun := fs.String("not-run", "", "TSV of corpus, k, reason for windows that could not be judged")
 	outPath := fs.String("out", "", "write the markdown here (default stdout)")
-	fs.Parse(args)
+	_ = fs.Parse(args) // ExitOnError: does not return an error
 	if *selPath == "" || *dir == "" || fs.NArg() != 0 {
 		fs.Usage()
 		os.Exit(2)
@@ -350,16 +350,9 @@ func repoSummaryMain(args []string) {
 	if err != nil {
 		fail(err)
 	}
-	var w io.Writer = os.Stdout
-	if *outPath != "" {
-		f, err := os.Create(*outPath)
-		if err != nil {
-			fail(err)
-		}
-		defer f.Close()
-		w = f
+	if err := writeText(*outPath, func(w io.Writer) { writeRepoSummary(w, repos) }); err != nil {
+		fail(err)
 	}
-	writeRepoSummary(w, repos)
 }
 
 func writeRepoSummary(w io.Writer, repos []repoUnits) {

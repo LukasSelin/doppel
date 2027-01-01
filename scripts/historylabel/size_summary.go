@@ -94,7 +94,7 @@ func sizeSummaryMain(args []string) {
 	fs := flag.NewFlagSet("size-summary", flag.ExitOnError)
 	outPath := fs.String("out", "", "write the markdown here (default stdout)")
 	origins := fs.String("origins", "", "directory of <corpus>.origins.tsv; a file whose since is not in it is origin 1")
-	fs.Parse(args)
+	_ = fs.Parse(args) // ExitOnError: does not return an error
 	if fs.NArg() == 0 {
 		fs.Usage()
 		os.Exit(2)
@@ -113,26 +113,23 @@ func sizeSummaryMain(args []string) {
 		}
 	}
 	if *origins != "" {
-		rows := readOrigins(*origins, corpora)
-		for i := range units {
-			for _, o := range rows {
-				if o.corpus == units[i].c.Corpus && o.since == units[i].c.Since {
-					fmt.Sscan(o.k, &units[i].k)
-				}
-			}
-		}
-	}
-	var w io.Writer = os.Stdout
-	if *outPath != "" {
-		f, err := os.Create(*outPath)
+		rows, err := readOrigins(*origins, corpora)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "historylabel size-summary:", err)
 			os.Exit(1)
 		}
-		defer f.Close()
-		w = f
+		for i := range units {
+			for _, o := range rows {
+				if o.corpus == units[i].c.Corpus && o.since == units[i].c.Since {
+					units[i].k = o.k
+				}
+			}
+		}
 	}
-	writeSizeSummary(w, units)
+	if err := writeText(*outPath, func(w io.Writer) { writeSizeSummary(w, units) }); err != nil {
+		fmt.Fprintln(os.Stderr, "historylabel size-summary:", err)
+		os.Exit(1)
+	}
 }
 
 // sizeCell is one comparison at one unit, at matched depth.

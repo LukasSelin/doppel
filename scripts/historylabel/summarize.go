@@ -218,33 +218,21 @@ func summarizeMain(args []string) {
 	fs := flag.NewFlagSet("summarize", flag.ExitOnError)
 	outPath := fs.String("out", "", "write the markdown summary here (default stdout)")
 	samplesPath := fs.String("samples", "", "write, per corpus, up to 10 treated pairs carrying a cost event, for hand-checking")
-	fs.Parse(args)
-	// Before -out is created: a study that cannot be read must not cost the
-	// summary that is already there.
+	_ = fs.Parse(args) // ExitOnError: does not return an error
 	studies, params, err := readStudies(fs.Args())
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "historylabel summarize:", err)
 		os.Exit(1)
 	}
-	w := io.Writer(os.Stdout)
-	if *outPath != "" {
-		f, err := os.Create(*outPath)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "historylabel summarize:", err)
-			os.Exit(1)
-		}
-		defer f.Close()
-		w = f
+	if err := writeText(*outPath, func(w io.Writer) { summarize(w, studies, params) }); err != nil {
+		fmt.Fprintln(os.Stderr, "historylabel summarize:", err)
+		os.Exit(1)
 	}
-	summarize(w, studies, params)
 	if *samplesPath != "" {
-		f, err := os.Create(*samplesPath)
-		if err != nil {
+		if err := writeText(*samplesPath, func(w io.Writer) { samples(w, studies) }); err != nil {
 			fmt.Fprintln(os.Stderr, "historylabel summarize:", err)
 			os.Exit(1)
 		}
-		defer f.Close()
-		samples(f, studies)
 	}
 }
 

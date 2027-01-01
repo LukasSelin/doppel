@@ -78,7 +78,7 @@ func compareMain(args []string) {
 	fs.IntVar(&minCochanges, "min-cochanges", minCochanges, "as for labelling")
 	minDoppel := fs.Int("min-doppel", 0, "refuse (exit 3) before reading the window when doppel's list has fewer pairs")
 	fs.StringVar(&sweepScope, "sweep-scope", sweepScope, "what a commit's sweep, family and campaign counts read: walked (the tracked directories, every earlier study's judge) or commit (the commit's whole Go diff, so a pair's outcome does not depend on the other pairs judged)")
-	fs.Parse(args)
+	_ = fs.Parse(args) // ExitOnError: does not return an error
 	if !validScope(sweepScope) {
 		fmt.Fprintf(os.Stderr, "historylabel compare: -sweep-scope %q: want %s or %s\n", sweepScope, scopeWalked, scopeCommit)
 		os.Exit(2)
