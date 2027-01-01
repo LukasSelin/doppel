@@ -219,14 +219,12 @@ func summarizeMain(args []string) {
 	outPath := fs.String("out", "", "write the markdown summary here (default stdout)")
 	samplesPath := fs.String("samples", "", "write, per corpus, up to 10 treated pairs carrying a cost event, for hand-checking")
 	fs.Parse(args)
-	var studies []studyOut
-	for _, p := range fs.Args() {
-		var o studyOut
-		if err := readJSON(p, &o); err != nil {
-			fmt.Fprintln(os.Stderr, "historylabel summarize:", err)
-			os.Exit(1)
-		}
-		studies = append(studies, o)
+	// Before -out is created: a study that cannot be read must not cost the
+	// summary that is already there.
+	studies, params, err := readStudies(fs.Args())
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "historylabel summarize:", err)
+		os.Exit(1)
 	}
 	w := io.Writer(os.Stdout)
 	if *outPath != "" {
@@ -238,7 +236,7 @@ func summarizeMain(args []string) {
 		defer f.Close()
 		w = f
 	}
-	summarize(w, studies)
+	summarize(w, studies, params)
 	if *samplesPath != "" {
 		f, err := os.Create(*samplesPath)
 		if err != nil {
@@ -250,13 +248,37 @@ func summarizeMain(args []string) {
 	}
 }
 
-func summarize(w io.Writer, studies []studyOut) {
+// readStudies reads study files and, index for index, the analyze parameters
+// each one carries. Parameters that are missing or do not parse are an error:
+// the summary would otherwise print them as a threshold of 0.00.
+func readStudies(paths []string) ([]studyOut, []studyParams, error) {
+	var studies []studyOut
+	var params []studyParams
+	for _, path := range paths {
+		var o studyOut
+		if err := readJSON(path, &o); err != nil {
+			return nil, nil, err
+		}
+		if len(o.Params) == 0 || string(o.Params) == "null" {
+			return nil, nil, fmt.Errorf("%s: no params", path)
+		}
+		var p studyParams
+		if err := json.Unmarshal(o.Params, &p); err != nil {
+			return nil, nil, fmt.Errorf("%s: params: %w", path, err)
+		}
+		studies = append(studies, o)
+		params = append(params, p)
+	}
+	return studies, params, nil
+}
+
+// summarize writes the report. params[i] belongs to studies[i].
+func summarize(w io.Writer, studies []studyOut, params []studyParams) {
 	fmt.Fprintf(w, "### Operating points\n\n")
 	fmt.Fprintf(w, "| corpus | T | T date | pin date | window commits | functions | threshold | struct-min | reported | top50 | tail | short of controls |\n")
 	fmt.Fprintf(w, "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n")
-	for _, o := range studies {
-		var p studyParams
-		json.Unmarshal(o.Params, &p)
+	for i, o := range studies {
+		p := params[i]
 		fmt.Fprintf(w, "| %s | `%s` | %s | %s | %d | %d | %.2f | %.2f | %d | %d | %d | %d |\n",
 			o.Corpus, o.Since[:9], o.SinceDate, o.PinDate, o.WindowCommits, o.Functions, p.Threshold, p.StructMin,
 			o.Reported, len(setsOf(o, "top50")), len(setsOf(o, "tail")), o.Short)
