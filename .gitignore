@@ -32,8 +32,9 @@ vendor/
 # survives because it was moved as a tracked rename.
 !internal/dashboard/assets/vendor/
 
-# IDE
-.vscode/
+# IDE, except the shared settings that keep editors on gofmt and the repo's linter
+.vscode/*
+!.vscode/settings.json
 .idea/
 
 # Claude Code

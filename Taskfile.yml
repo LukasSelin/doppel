@@ -1,5 +1,9 @@
 version: '3'
 
+vars:
+  # Keep in step with the lint job in .github/workflows/ci.yml.
+  GOLANGCI_LINT_VERSION: v2.16.0
+
 tasks:
   setup:
     desc: Activate committed git hooks
@@ -44,6 +48,51 @@ tasks:
     desc: Format all Go files
     cmds:
       - gofmt -w .
+
+  tools:
+    desc: Install the pinned lint and analysis tools (rerun after upgrading Go)
+    # Installed beside the module, never as go.mod tool directives: Cobra stays
+    # the only direct dependency. CGO is off because none of them needs it.
+    env:
+      CGO_ENABLED: '0'
+    cmds:
+      - go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{.GOLANGCI_LINT_VERSION}}
+      - go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+      - go install golang.org/x/tools/cmd/deadcode@v0.54.0
+
+  lint:
+    desc: Run the linters in .golangci.yml
+    cmds:
+      - golangci-lint run ./...
+
+  lint-fix:
+    desc: Run the linters and apply the fixes they offer
+    cmds:
+      - golangci-lint run --fix ./...
+
+  race:
+    desc: Run the packages that fan work out under the race detector
+    cmds:
+      - go test -race ./cmd ./internal/calibrate ./internal/culture ./internal/lexicon ./internal/parallel ./internal/retriever
+
+  vuln:
+    desc: Report known vulnerabilities this code reaches, in dependencies and the Go standard library in use
+    cmds:
+      - govulncheck ./...
+
+  deadcode:
+    desc: List functions nothing reaches, tests included
+    cmds:
+      - deadcode -test ./...
+
+  fmt-check:
+    desc: Fail if gofmt would rewrite a file
+    cmds:
+      - test -z "$(gofmt -l . | tee /dev/stderr)"
+
+  check:
+    desc: Everything to run before pushing, in parallel
+    deps: [fmt-check, vet, lint, test]
 
   fma-check:
     desc: Fail on any multiply-add the compiler fused in doppel's own code for arm64
