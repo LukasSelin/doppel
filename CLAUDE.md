@@ -344,6 +344,12 @@ task build    # go build -o doppel .
 task test     # go test ./...
 task vet      # go vet ./...
 task fmt      # gofmt -w .
+task tools    # install the pinned golangci-lint, govulncheck and deadcode; rerun after upgrading Go
+task check    # gofmt, vet, lint and test, in parallel — run before pushing
+task lint     # golangci-lint run ./..., configured by .golangci.yml (task lint-fix applies fixes)
+task race     # the packages that fan work out, under -race
+task vuln     # govulncheck: known vulnerabilities reached, with the Go toolchain in use
+task deadcode # functions nothing reaches, tests included
 task fma-check # disassemble an arm64 build; fail on any multiply-add fused in doppel's own code
 task plugin-check # fail if plugin/ changed since origin/master and plugin.json's version did not go up
 
@@ -439,7 +445,13 @@ stale session baseline (see *Rough edges*).
 **Hooks and CI:**
 
 - `.githooks/pre-commit` checks `gofmt` on **staged** `.go` files, then runs `go vet ./...` across
-  the whole module. It is only active after `task setup` — `core.hooksPath` is documented nowhere else.
+  the whole module, then golangci-lint on the lines the commit changes (skipped with a message when it
+  is not installed). It is only active after `task setup` — `core.hooksPath` is documented nowhere else.
+- **CI lints and race-tests in two jobs of their own**, `lint` and `race`, both on Linux.
+  golangci-lint's version is pinned in `Taskfile.yml` and `ci.yml`, and the two move together. The
+  tools are installed beside the module, never as `go.mod` tool directives. A golangci-lint built
+  with an older Go than the one on PATH fails with "export data version" errors rather than
+  findings; `task tools` is the fix. A `//nolint` names its linter and says why.
 - `.github/workflows/ci.yml` runs `go build/vet/test` on pushes and PRs to **`master`** (not `main`),
   across a three-OS matrix (`ubuntu`/`windows`/`macos`) because releases ship binaries for all three.
   The run-to-run determinism and hook-entry-point steps are guarded `if: matrix.os == 'ubuntu-latest'`

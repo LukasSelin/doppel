@@ -159,6 +159,39 @@ jobs:
           # report was captured.
           if-no-files-found: error
 
+  # The linters in .golangci.yml, at the version `task tools` installs: bump
+  # both together. One leg, because the findings do not vary by platform.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v10
+        with:
+          version: v2.16.0
+
+  # The packages that fan work out (see "Concurrency" in CLAUDE.md). The
+  # determinism checks compare outputs, which a race can leave intact; this
+  # sees the race itself. Keep the list in step with `task race`.
+  race:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Race detector
+        run: go test -race ./cmd ./internal/calibrate ./internal/culture ./internal/lexicon ./internal/parallel ./internal/retriever
+
   # The build job's determinism steps run one OS twice, and that cannot see
   # output that is stable on each platform and different between them, which
   # is the shape a cross-platform bug here takes. Calibration hashed the walk's
