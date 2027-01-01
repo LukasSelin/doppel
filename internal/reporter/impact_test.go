@@ -86,15 +86,13 @@ func TestImpactDigestCapsTheList(t *testing.T) {
 // These are the numbers from that report.
 func TestImpactDigestRanksByCorroboratedEvidence(t *testing.T) {
 	d := snapshot.Delta{Comparable: true, UnitsAdded: []snapshot.Unit{{Key: "dhl.book"}}}
-	for _, p := range []snapshot.PairChange{
+	d.PairsAdded = append(d.PairsAdded, []snapshot.PairChange{
 		pc("dhl.book", "dhl.bookPerParcel", 0.61, 0.45, false, true),
 		pc("dhl.Transport", "dhl.perParcelSteps", 0.57, 0.44, false, true),
 		pc("dhl.compensationContext", "dsv.compensationContext", 1.00, 0.43, false, true),
 		pc("dhl.Book", "dhl.perParcelSteps", 0.56, 0.43, false, true),
 		pc("dhl.CancelPickup", "dhl.notifyCancellationRequired", 0.52, 0.42, false, true),
-	} {
-		d.PairsAdded = append(d.PairsAdded, p)
-	}
+	}...)
 	got := ImpactDigest(d, "")
 
 	lines := strings.Split(strings.TrimSpace(got), "\n")

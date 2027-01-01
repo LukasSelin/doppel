@@ -197,7 +197,8 @@ func extractReceiverType(fd *ast.FuncDecl) string {
 		return ""
 	}
 	var buf bytes.Buffer
-	printer.Fprint(&buf, token.NewFileSet(), fd.Recv.List[0].Type)
+	// A bytes.Buffer cannot fail, and a receiver is always printable.
+	_ = printer.Fprint(&buf, token.NewFileSet(), fd.Recv.List[0].Type)
 	return buf.String()
 }
 

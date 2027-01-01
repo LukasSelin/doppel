@@ -141,12 +141,12 @@ func runTimeline(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-func writeTimelinePage(cmd *cobra.Command, p dashboard.TimelinePayload) error {
+func writeTimelinePage(cmd *cobra.Command, p dashboard.TimelinePayload) (err error) {
 	f, err := os.Create(timelineOutput)
 	if err != nil {
 		return fmt.Errorf("create output file: %w", err)
 	}
-	defer f.Close()
+	defer closeInto(f, &err)
 	if err := dashboard.PrintTimeline(f, p); err != nil {
 		return err
 	}

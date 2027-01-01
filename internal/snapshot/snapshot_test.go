@@ -103,7 +103,7 @@ func TestSchemaHasNoMaps(t *testing.T) {
 		switch rt.Kind() {
 		case reflect.Map:
 			t.Errorf("%s is a map; the snapshot schema must use sorted slices", path)
-		case reflect.Slice, reflect.Ptr, reflect.Array:
+		case reflect.Slice, reflect.Pointer, reflect.Array:
 			walk(rt.Elem(), path+"[]")
 		case reflect.Struct:
 			for i := 0; i < rt.NumField(); i++ {
@@ -253,7 +253,7 @@ func TestDigestDetectsBodyChange(t *testing.T) {
 	if Digest(a) == "" {
 		t.Fatal("digest of a real fingerprint must not be empty")
 	}
-	if Digest(a) != Digest(a) {
+	if Digest(a) != Digest(a) { //nolint:staticcheck // two calls must agree
 		t.Error("digest is not stable")
 	}
 	if Digest(a) == Digest(b) {

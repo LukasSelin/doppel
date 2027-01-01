@@ -512,6 +512,7 @@ func paramNames(toks []token, open, close int, sp Spec) []string {
 				flush()
 				// skip to the next comma at this depth
 				for i++; i <= close && i < len(toks); i++ {
+					//nolint:gocritic // the break below must leave the loop, not a switch
 					if toks[i].kind == tokOpen {
 						depth++
 					} else if toks[i].kind == tokClose {

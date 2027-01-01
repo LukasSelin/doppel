@@ -74,9 +74,9 @@ func countLine(r Result) string {
 func Lines(c Change) []string {
 	switch c.Class {
 	case Split:
-		return groupLines(c, c.Old[0], c.New, "->")
+		return groupLines(c.Old[0], c.New, "->")
 	case Merged:
-		return groupLines(c, c.New[0], c.Old, "<-")
+		return groupLines(c.New[0], c.Old, "<-")
 	case Added:
 		return []string{location(c.New[0]) + "  (no counterpart above the match floor)"}
 	case Deleted:
@@ -125,7 +125,7 @@ func evidence(c Change) string {
 // with the containment that admitted it. arrow points from the pivot to the
 // parts for a split and the other way for a merge, so the direction of the
 // claim is legible without reading the class again.
-func groupLines(c Change, pivot Member, parts []Member, arrow string) []string {
+func groupLines(pivot Member, parts []Member, arrow string) []string {
 	out := []string{location(pivot) + "  " + arrow + " " + fmt.Sprint(len(parts)) + " bodies"}
 	for _, p := range parts {
 		out = append(out, fmt.Sprintf("    %s %s  containment %.4f", arrow, location(p), p.Containment))

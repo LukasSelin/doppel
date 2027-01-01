@@ -45,7 +45,7 @@ func startProfiling() error {
 		return fmt.Errorf("create cpu profile: %w", err)
 	}
 	if err := pprof.StartCPUProfile(f); err != nil {
-		f.Close()
+		_ = f.Close()
 		return fmt.Errorf("start cpu profile: %w", err)
 	}
 	cpuProfileFile = f
@@ -73,12 +73,13 @@ func stopProfiling() {
 		fmt.Fprintf(os.Stderr, "doppel: create mem profile: %v\n", err)
 		return
 	}
-	defer f.Close()
 	// The heap profile is a snapshot, so it is taken after the work rather
 	// than alongside it, and after a GC so what it shows is live rather than
 	// whatever had not been collected yet.
 	runtime.GC()
-	if err := pprof.WriteHeapProfile(f); err != nil {
+	err = pprof.WriteHeapProfile(f)
+	closeInto(f, &err)
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "doppel: write mem profile: %v\n", err)
 	}
 }

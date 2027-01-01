@@ -39,7 +39,7 @@ type conceptIndex struct {
 }
 
 func buildConceptIndex(units []parser.CodeUnit, onto *ontology.Ontology,
-	scorer *ontology.Scorer, opt Options) *conceptIndex {
+	scorer *ontology.Scorer) *conceptIndex {
 
 	x := &conceptIndex{
 		scorer:   scorer,

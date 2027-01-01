@@ -72,9 +72,10 @@ func (d *heapDumper) dump(stage string, w io.Writer) {
 		fmt.Fprintf(w, "  heap: %v\n", err)
 		return
 	}
-	defer f.Close()
 	runtime.GC()
-	if err := pprof.WriteHeapProfile(f); err != nil {
+	err = pprof.WriteHeapProfile(f)
+	closeInto(f, &err)
+	if err != nil {
 		fmt.Fprintf(w, "  heap: %v\n", err)
 		return
 	}

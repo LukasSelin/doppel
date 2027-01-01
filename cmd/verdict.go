@@ -273,7 +273,7 @@ func lockVerdicts(path string) (unlock func(), err error) {
 	for {
 		f, err := os.OpenFile(lock, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 		if err == nil {
-			f.Close()
+			_ = f.Close()
 			return func() { _ = os.Remove(lock) }, nil
 		}
 		// Windows answers access denied, not exists, while another

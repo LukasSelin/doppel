@@ -47,7 +47,7 @@ func TestBaselinePathIsContained(t *testing.T) {
 }
 
 func TestBaselinePathIsStableAndDistinct(t *testing.T) {
-	if baselinePath("abc") != baselinePath("abc") {
+	if baselinePath("abc") != baselinePath("abc") { //nolint:staticcheck // two calls must agree
 		t.Error("the same session id must map to the same baseline path")
 	}
 	if baselinePath("abc") == baselinePath("abd") {

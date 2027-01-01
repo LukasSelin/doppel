@@ -63,7 +63,7 @@ func assertNoMaps(t *testing.T, root reflect.Type, name string) {
 		switch rt.Kind() {
 		case reflect.Map:
 			t.Errorf("%s is a map; the payload must use sorted slices", path)
-		case reflect.Slice, reflect.Ptr, reflect.Array:
+		case reflect.Slice, reflect.Pointer, reflect.Array:
 			walk(rt.Elem(), path+"[]")
 		case reflect.Struct:
 			for i := 0; i < rt.NumField(); i++ {

@@ -814,8 +814,8 @@ func BoundTaxonomy(nodes []TaxonomyNode) ([]TaxonomyNode, int) {
 	keep := make(map[string]bool)
 	dropped := 0
 	for _, leaves := range byParent {
-		// Count first, then ID: the same "largest, ties by name" rule
-		// topByCount applies, and no map order survives it.
+		// Count first, then ID: largest, ties by name, so no map order
+		// survives it.
 		sort.SliceStable(leaves, func(i, j int) bool {
 			if leaves[i].Count != leaves[j].Count {
 				return leaves[i].Count > leaves[j].Count

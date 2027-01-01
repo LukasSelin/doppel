@@ -163,8 +163,8 @@ func runQuery(cmd *cobra.Command, args []string) error {
 	if len(probes) > 0 {
 		// A probe joins the corpus after the population filter, as index's
 		// extras do.
-		units := append(read.units, probes...)
-		queryFunctions(cmd.OutOrStdout(), indexUnits(args[0], p, progress, timer, units), p, len(probes))
+		read.units = append(read.units, probes...)
+		queryFunctions(cmd.OutOrStdout(), indexUnits(args[0], p, progress, timer, read.units), p, len(probes))
 	}
 	if len(structs) > 0 {
 		// The corpus statistics above are the functions' and say nothing about

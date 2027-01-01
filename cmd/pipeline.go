@@ -392,9 +392,9 @@ func index(root string, p Params, progress io.Writer, extra []parser.CodeUnit) (
 	// population was chosen, not a reason to change it. The type declarations
 	// go no further: every number below is relative to the functions a run
 	// reads, so types are a population of their own.
-	units := append(read.units, extra...)
+	read.units = append(read.units, extra...)
 	timer.mark("walk + parse")
-	return indexUnits(root, p, progress, timer, units), nil
+	return indexUnits(root, p, progress, timer, read.units), nil
 }
 
 // indexUnits is index over functions already read: `doppel query` reads the

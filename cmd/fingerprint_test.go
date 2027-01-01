@@ -185,7 +185,7 @@ func TestFingerprintCommandLabelSingle(t *testing.T) {
 		}
 	}
 	// Only the label section: the view above it legitimately says "N total".
-	if sec := out[strings.Index(out, "labels in"):]; strings.Contains(sec, "total") {
+	if _, sec, ok := strings.Cut(out, "labels in"); !ok || strings.Contains(sec, "total") {
 		t.Errorf("the render must be the canonical form, not the source's names:\n%s", sec)
 	}
 }

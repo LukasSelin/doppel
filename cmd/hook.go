@@ -881,16 +881,16 @@ func writeFileAtomic(path string, data []byte) error {
 		return err
 	}
 	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
-		os.Remove(tmp.Name())
+		_ = tmp.Close()
+		_ = os.Remove(tmp.Name())
 		return err
 	}
 	if err := tmp.Close(); err != nil {
-		os.Remove(tmp.Name())
+		_ = os.Remove(tmp.Name())
 		return err
 	}
 	if err := os.Rename(tmp.Name(), path); err != nil {
-		os.Remove(tmp.Name())
+		_ = os.Remove(tmp.Name())
 		return err
 	}
 	return nil
@@ -905,7 +905,7 @@ func readBaseline(path string) (baselineFile, error) {
 	if err := json.Unmarshal(data, &b); err != nil {
 		// A corrupt baseline is worse than none: it would be diffed against
 		// and produce nonsense. Drop it so the next session starts clean.
-		os.Remove(path)
+		_ = os.Remove(path)
 		return b, err
 	}
 	return b, nil

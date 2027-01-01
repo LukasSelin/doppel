@@ -758,16 +758,6 @@ func fmtMean(e evalResult, class string) string {
 	return fmt.Sprintf("%.1f", v)
 }
 
-func classesIn(lf LabelsFile) []string {
-	var out []string
-	for _, c := range Classes {
-		if slices.ContainsFunc(lf.Labels, func(l Label) bool { return l.Class == c }) {
-			out = append(out, c)
-		}
-	}
-	return out
-}
-
 func evalRows(pe poolEval) []evalResult {
 	rows := slices.Clone(pe.methods)
 	rows = append(rows, pe.random.mean)

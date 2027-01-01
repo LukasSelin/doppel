@@ -17,11 +17,6 @@ func PrintJSON(w io.Writer, s snapshot.Snapshot) error {
 	return encodeJSON(w, s)
 }
 
-// PrintDeltaJSON writes an impact delta as JSON.
-func PrintDeltaJSON(w io.Writer, d snapshot.Delta) error {
-	return encodeJSON(w, d)
-}
-
 // encodeJSON is the single JSON encoder configuration.
 //
 // HTML escaping is off because evidence reason strings contain characters the
