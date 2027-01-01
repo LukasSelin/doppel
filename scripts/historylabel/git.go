@@ -38,8 +38,9 @@ func openRepo(dir string) (*repo, error) {
 }
 
 func (r *repo) close() {
-	r.in.Close()
-	r.cmd.Wait()
+	// Only reads, and object has checked everything it returned.
+	_ = r.in.Close()
+	_ = r.cmd.Wait()
 }
 
 // object returns an object's sha, type and content; ok is false when the spec

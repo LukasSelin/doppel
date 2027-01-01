@@ -14,6 +14,8 @@ package main
 
 import (
 	"bufio"
+	"bytes"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -22,6 +24,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -61,13 +64,14 @@ func (l unitList) m1s() []float64 {
 func rollingSummaryMain(args []string) {
 	fs := flag.NewFlagSet("rolling-summary", flag.ExitOnError)
 	outPath := fs.String("out", "", "write the markdown here (default stdout)")
-	origins := fs.String("origins", "", "directory of <corpus>.origins.tsv from scripts/rolling-origin.sh")
-	fs.Parse(args)
+	originsDir := fs.String("origins", "", "directory of <corpus>.origins.tsv from scripts/rolling-origin.sh")
+	_ = fs.Parse(args) // ExitOnError: does not return an error
 	if fs.NArg() == 0 {
 		fs.Usage()
 		os.Exit(2)
 	}
 	var all []compareOut
+	var corpora []string
 	for _, p := range fs.Args() {
 		var c compareOut
 		if err := readJSON(p, &c); err != nil {
@@ -75,6 +79,18 @@ func rollingSummaryMain(args []string) {
 			os.Exit(1)
 		}
 		all = append(all, c)
+		if !slices.Contains(corpora, c.Corpus) {
+			corpora = append(corpora, c.Corpus)
+		}
+	}
+	// Before -out is created, so that a bad origins file leaves the old summary.
+	var origins []originRow
+	if *originsDir != "" {
+		var err error
+		if origins, err = readOrigins(*originsDir, corpora); err != nil {
+			fmt.Fprintln(os.Stderr, "historylabel rolling-summary:", err)
+			os.Exit(1)
+		}
 	}
 	var w io.Writer = os.Stdout
 	if *outPath != "" {
@@ -86,7 +102,7 @@ func rollingSummaryMain(args []string) {
 		defer f.Close()
 		w = f
 	}
-	writeRollingSummary(w, unitsOf(all), *origins)
+	writeRollingSummary(w, unitsOf(all), origins)
 }
 
 // unitsOf groups files into units: corpora in first-seen order, origins
@@ -247,30 +263,45 @@ func verdictOf(lo, hi float64) string {
 
 // originRow is one line of <corpus>.origins.tsv.
 type originRow struct {
-	corpus, k, since, sinceDate, end, endDate, commits string
+	corpus                                  string
+	k                                       int
+	since, sinceDate, end, endDate, commits string
 }
 
-func readOrigins(dir string, corpora []string) []originRow {
-	var out []originRow
+// readOrigins reads the origins of these corpora. A corpus without a file has
+// none. The result is never nil, which is how the summary tells "no rows" from
+// "not asked for".
+func readOrigins(dir string, corpora []string) ([]originRow, error) {
+	out := []originRow{}
 	for _, c := range corpora {
-		f, err := os.Open(filepath.Join(dir, c+".origins.tsv"))
-		if err != nil {
+		path := filepath.Join(dir, c+".origins.tsv")
+		data, err := os.ReadFile(path)
+		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
-		s := bufio.NewScanner(f)
+		if err != nil {
+			return nil, err
+		}
+		s := bufio.NewScanner(bytes.NewReader(data))
 		for first := true; s.Scan(); first = false {
 			x := strings.Split(s.Text(), "\t")
 			if first || len(x) != 7 {
 				continue
 			}
-			out = append(out, originRow{x[0], x[1], x[2], x[3], x[4], x[5], x[6]})
+			k, err := strconv.Atoi(x[1])
+			if err != nil {
+				return nil, fmt.Errorf("%s: k: %w", path, err)
+			}
+			out = append(out, originRow{x[0], k, x[2], x[3], x[4], x[5], x[6]})
 		}
-		f.Close()
+		if err := s.Err(); err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
 	}
-	return out
+	return out, nil
 }
 
-func writeRollingSummary(w io.Writer, units []unit, originsDir string) {
+func writeRollingSummary(w io.Writer, units []unit, origins []originRow) {
 	var corpora []string
 	for _, u := range units {
 		if !slices.Contains(corpora, u.corpus) {
@@ -279,14 +310,10 @@ func writeRollingSummary(w io.Writer, units []unit, originsDir string) {
 	}
 	// An inadmissible origin leaves a gap, so a file's rank among the judged
 	// dates is not its k: the origins table, where given, names it.
-	var origins []originRow
-	if originsDir != "" {
-		origins = readOrigins(originsDir, corpora)
-	}
 	for i, u := range units {
 		for _, o := range origins {
 			if o.corpus == u.corpus && o.since == u.files[0].Since {
-				fmt.Sscan(o.k, &units[i].k)
+				units[i].k = o.k
 			}
 		}
 	}
@@ -303,14 +330,14 @@ func writeRollingSummary(w io.Writer, units []unit, originsDir string) {
 		}
 	}
 
-	if originsDir != "" {
+	if origins != nil {
 		fmt.Fprintf(w, "### Origins\n\n")
 		fmt.Fprintf(w, "Window k is T_k..T_{k−1}; Go commits are non-merge commits touching `*.go` in it (the admissibility count, at least 100).\n\n")
 		fmt.Fprintf(w, "| corpus | k | T_k | T_k date | window end date | Go commits | judged |\n| --- | ---: | --- | --- | --- | ---: | --- |\n")
 		for _, o := range origins {
 			judged := "no"
 			for _, u := range units {
-				if u.corpus == o.corpus && fmt.Sprint(u.k) == o.k {
+				if u.corpus == o.corpus && u.k == o.k {
 					judged = "yes"
 				}
 			}
@@ -318,7 +345,7 @@ func writeRollingSummary(w io.Writer, units []unit, originsDir string) {
 			if len(sha) > 9 {
 				sha = sha[:9]
 			}
-			fmt.Fprintf(w, "| %s | %s | `%s` | %s | %s | %s | %s |\n", o.corpus, o.k, sha, o.sinceDate, o.endDate, o.commits, judged)
+			fmt.Fprintf(w, "| %s | %d | `%s` | %s | %s | %s | %s |\n", o.corpus, o.k, sha, o.sinceDate, o.endDate, o.commits, judged)
 		}
 		fmt.Fprintln(w)
 	}

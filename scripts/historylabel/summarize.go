@@ -218,7 +218,7 @@ func summarizeMain(args []string) {
 	fs := flag.NewFlagSet("summarize", flag.ExitOnError)
 	outPath := fs.String("out", "", "write the markdown summary here (default stdout)")
 	samplesPath := fs.String("samples", "", "write, per corpus, up to 10 treated pairs carrying a cost event, for hand-checking")
-	fs.Parse(args)
+	_ = fs.Parse(args) // ExitOnError: does not return an error
 	// Before -out is created: a study that cannot be read must not cost the
 	// summary that is already there.
 	studies, params, err := readStudies(fs.Args())

@@ -41,7 +41,7 @@ func compareSummaryMain(args []string) {
 	inputs := fs.String("inputs", "", "directory of the clone-outcome study's <corpus>.clone-outcomes.json; every list shared with them must be reproduced exactly")
 	fusion := fs.Bool("fusion", false, "add the fused-minus-input comparison for every RRF(a, b) list")
 	boot := fs.String("bootstrap", bootIndependent, "the primary comparison's CI: independent (each study's pre-registered rule), paired or paired-clustered (examples/outcome-reanalysis.md)")
-	fs.Parse(args)
+	_ = fs.Parse(args) // ExitOnError: does not return an error
 	if fs.NArg() == 0 {
 		fs.Usage()
 		os.Exit(2)
