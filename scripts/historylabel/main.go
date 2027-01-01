@@ -25,9 +25,11 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path"
 	"sort"
@@ -355,6 +357,19 @@ func writeJSON(p string, v any) error {
 		return err
 	}
 	return os.WriteFile(p, append(data, '\n'), 0o644)
+}
+
+// writeText writes what render produces to path, or to stdout when path is
+// empty. The text is complete before the file is touched, so render need not
+// check its writes, and one that stops the command leaves the old file alone.
+func writeText(path string, render func(io.Writer)) error {
+	var b bytes.Buffer
+	render(&b)
+	if path == "" {
+		_, err := os.Stdout.Write(b.Bytes())
+		return err
+	}
+	return os.WriteFile(path, b.Bytes(), 0o644)
 }
 
 func readJSON(p string, v any) error {

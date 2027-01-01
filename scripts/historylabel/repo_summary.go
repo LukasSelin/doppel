@@ -350,16 +350,9 @@ func repoSummaryMain(args []string) {
 	if err != nil {
 		fail(err)
 	}
-	var w io.Writer = os.Stdout
-	if *outPath != "" {
-		f, err := os.Create(*outPath)
-		if err != nil {
-			fail(err)
-		}
-		defer f.Close()
-		w = f
+	if err := writeText(*outPath, func(w io.Writer) { writeRepoSummary(w, repos) }); err != nil {
+		fail(err)
 	}
-	writeRepoSummary(w, repos)
 }
 
 func writeRepoSummary(w io.Writer, repos []repoUnits) {

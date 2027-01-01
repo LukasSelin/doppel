@@ -83,7 +83,6 @@ func rollingSummaryMain(args []string) {
 			corpora = append(corpora, c.Corpus)
 		}
 	}
-	// Before -out is created, so that a bad origins file leaves the old summary.
 	var origins []originRow
 	if *originsDir != "" {
 		var err error
@@ -92,17 +91,10 @@ func rollingSummaryMain(args []string) {
 			os.Exit(1)
 		}
 	}
-	var w io.Writer = os.Stdout
-	if *outPath != "" {
-		f, err := os.Create(*outPath)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "historylabel rolling-summary:", err)
-			os.Exit(1)
-		}
-		defer f.Close()
-		w = f
+	if err := writeText(*outPath, func(w io.Writer) { writeRollingSummary(w, unitsOf(all), origins) }); err != nil {
+		fmt.Fprintln(os.Stderr, "historylabel rolling-summary:", err)
+		os.Exit(1)
 	}
-	writeRollingSummary(w, unitsOf(all), origins)
 }
 
 // unitsOf groups files into units: corpora in first-seen order, origins

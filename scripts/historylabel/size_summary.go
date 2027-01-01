@@ -126,17 +126,10 @@ func sizeSummaryMain(args []string) {
 			}
 		}
 	}
-	var w io.Writer = os.Stdout
-	if *outPath != "" {
-		f, err := os.Create(*outPath)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "historylabel size-summary:", err)
-			os.Exit(1)
-		}
-		defer f.Close()
-		w = f
+	if err := writeText(*outPath, func(w io.Writer) { writeSizeSummary(w, units) }); err != nil {
+		fmt.Fprintln(os.Stderr, "historylabel size-summary:", err)
+		os.Exit(1)
 	}
-	writeSizeSummary(w, units)
 }
 
 // sizeCell is one comparison at one unit, at matched depth.

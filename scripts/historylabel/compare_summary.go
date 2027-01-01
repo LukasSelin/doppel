@@ -61,31 +61,27 @@ func compareSummaryMain(args []string) {
 		}
 		corpora = append(corpora, c)
 	}
-	var w io.Writer = os.Stdout
-	if *outPath != "" {
-		f, err := os.Create(*outPath)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "historylabel compare-summary:", err)
-			os.Exit(1)
+	err := writeText(*outPath, func(w io.Writer) {
+		if *refDir != "" {
+			writeReferenceCheck(w, corpora, *refDir)
 		}
-		defer f.Close()
-		w = f
-	}
-	if *refDir != "" {
-		writeReferenceCheck(w, corpora, *refDir)
-	}
-	if *inputs != "" {
-		writeInputsCheck(w, corpora, *inputs)
-	}
-	writeCompareSummary(w, corpora, *costDir, *boot)
-	if *fusion {
-		writeFusion(w, corpora)
-	}
-	if *overlap {
-		writeOverlap(w, corpora)
-	}
-	if *boot != bootIndependent {
-		writeClusterTable(w, corpora, *boot)
+		if *inputs != "" {
+			writeInputsCheck(w, corpora, *inputs)
+		}
+		writeCompareSummary(w, corpora, *costDir, *boot)
+		if *fusion {
+			writeFusion(w, corpora)
+		}
+		if *overlap {
+			writeOverlap(w, corpora)
+		}
+		if *boot != bootIndependent {
+			writeClusterTable(w, corpora, *boot)
+		}
+	})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "historylabel compare-summary:", err)
+		os.Exit(1)
 	}
 }
 
