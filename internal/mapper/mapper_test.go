@@ -226,7 +226,7 @@ func Work() {}`,
 	}
 	_, first := buildCorpus(t, files)
 	want := render(first)
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		_, docs := buildCorpus(t, files)
 		if got := render(docs); got != want {
 			t.Fatalf("run %d diverged:\n%s\nwant:\n%s", i, got, want)

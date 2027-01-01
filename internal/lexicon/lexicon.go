@@ -416,10 +416,7 @@ func buildCorpus(units []parser.CodeUnit, g *concepter.Graph, opt Options) *corp
 	if opt.MinIDF > 0 {
 		c.cap = int(math.Floor(float64(c.n) * detmath.Exp(-opt.MinIDF)))
 	}
-	minDF := opt.MinDF
-	if minDF < 2 {
-		minDF = 2
-	}
+	minDF := max(opt.MinDF, 2)
 	for _, f := range sortedKeys(c.df) {
 		d := c.df[f]
 		if d < minDF || d > c.cap {
@@ -758,10 +755,7 @@ func backfill(got []parser.Concept, covers []float64, concepts []Concept,
 	}
 	sort.SliceStable(below, func(a, b int) bool { return below[a].cov > below[b].cov })
 
-	want := opt.BackfillN - len(got)
-	if want > len(below) {
-		want = len(below)
-	}
+	want := min(opt.BackfillN-len(got), len(below))
 	for _, cd := range below[:want] {
 		got = append(got, parser.Concept{
 			ID:         concepts[cd.j].ID,
@@ -833,13 +827,7 @@ func upperQuantile(v []float64, q float64) float64 {
 	if len(v) == 0 {
 		return 0
 	}
-	r := int(math.Ceil(q * float64(len(v))))
-	if r < 1 {
-		r = 1
-	}
-	if r > len(v) {
-		r = len(v)
-	}
+	r := min(max(int(math.Ceil(q*float64(len(v)))), 1), len(v))
 	return v[r-1]
 }
 
@@ -855,10 +843,7 @@ func quantile(v []float64, q float64) float64 {
 	if q <= 0 {
 		return v[0]
 	}
-	i := int(math.Ceil(q*float64(len(v)))) - 1
-	if i < 0 {
-		i = 0
-	}
+	i := max(int(math.Ceil(q*float64(len(v))))-1, 0)
 	if i >= len(v) {
 		i = len(v) - 1
 	}

@@ -177,8 +177,8 @@ func anchors(s *Sym, gr *group) []*Sym {
 	var out []*Sym
 	sig := s.Obj.(*types.Func).Signature()
 	for _, tuple := range []*types.Tuple{sig.Params(), sig.Results()} {
-		for i := 0; i < tuple.Len(); i++ {
-			namedIn(tuple.At(i).Type(), func(n *types.Named) {
+		for v := range tuple.Variables() {
+			namedIn(v.Type(), func(n *types.Named) {
 				x := typeSym(s, n)
 				if x != nil && !gr.in[x] && !seen[x] {
 					seen[x] = true
@@ -212,8 +212,8 @@ func namedIn(t types.Type, fn func(*types.Named)) {
 	case *types.Named:
 		fn(t)
 		if args := t.TypeArgs(); args != nil {
-			for i := 0; i < args.Len(); i++ {
-				namedIn(args.At(i), fn)
+			for t := range args.Types() {
+				namedIn(t, fn)
 			}
 		}
 	case *types.Pointer:

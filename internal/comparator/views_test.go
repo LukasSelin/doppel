@@ -206,7 +206,7 @@ func TestViewsAreDeterministic(t *testing.T) {
 	a := conceptDoc("a", "sql.Open+QueryRow", "store.Get+Decode")
 	b := conceptDoc("b", "cache.Get+Set", "store.Put+Encode")
 	first := comp.Compare(a, b)
-	for i := 0; i < 200; i++ {
+	for i := range 200 {
 		ev := comp.Compare(a, b)
 		if ev.OverlapScore != first.OverlapScore || ev.Views.Feature != first.Views.Feature ||
 			ev.Views.AInB != first.Views.AInB || len(ev.Views.SharedVocabulary) != len(first.Views.SharedVocabulary) {

@@ -31,7 +31,7 @@ func TestBuildDeterministic(t *testing.T) {
 	}
 
 	first := snapshot()
-	for run := 0; run < 25; run++ {
+	for run := range 25 {
 		if got := snapshot(); got != first {
 			t.Fatalf("run %d diverged:\n%s\nvs first:\n%s", run, got, first)
 		}

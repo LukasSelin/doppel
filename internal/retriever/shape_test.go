@@ -12,7 +12,7 @@ import (
 func trivialCloneSource() string {
 	var b strings.Builder
 	b.WriteString("package fix\n\nimport \"fmt\"\n")
-	for i := 0; i < 12; i++ {
+	for i := range 12 {
 		fmt.Fprintf(&b, `
 type T%d struct {
 	msg  string
@@ -149,7 +149,7 @@ func RareWeave(xs, ys []int) []int {
 }
 `)
 	// The common pair plus six fillers with the identical shape.
-	for i := 0; i < 8; i++ {
+	for i := range 8 {
 		fmt.Fprintf(&b, `
 func Common%d(xs []int) int {
 	total := 0

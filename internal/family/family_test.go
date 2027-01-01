@@ -32,7 +32,7 @@ func units(n int) []parser.CodeUnit {
 func shape(seed uint64) fingerprint.Fingerprint {
 	sh := make([]uint64, 0, 8)
 	wl := make([]fingerprint.LabelCount, 0, 8)
-	for i := uint64(0); i < 8; i++ {
+	for i := range uint64(8) {
 		sh = append(sh, seed+i)
 		// Ascending by construction, which is WLBag's contract.
 		wl = append(wl, fingerprint.LabelCount{Label: seed + i, Count: 1})
@@ -201,7 +201,7 @@ func TestBuildIsDeterministic(t *testing.T) {
 	}
 
 	want, wantStats := Build(u, pairs, nil, DefaultOptions())
-	for i := 0; i < 20; i++ {
+	for i := range 20 {
 		// Reverse the input each round: Build must not depend on pair order,
 		// which SortForReport changes in place on the real slice.
 		rev := make([]analyzer.SimilarPair, len(pairs))
@@ -241,7 +241,7 @@ func TestOversizedComponentIsSkippedAndCounted(t *testing.T) {
 		u[i].Fingerprint = shape(7)
 	}
 	var pairs []analyzer.SimilarPair
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		for j := i + 1; j < 6; j++ {
 			pairs = append(pairs, pair(i, j, 1.0))
 		}
@@ -270,7 +270,7 @@ func TestSearchBudgetSkipsRatherThanTruncates(t *testing.T) {
 		u[i].Fingerprint = shape(7)
 	}
 	var pairs []analyzer.SimilarPair
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		for j := i + 1; j < 6; j++ {
 			pairs = append(pairs, pair(i, j, 1.0))
 		}
@@ -319,7 +319,7 @@ func TestFamiliesOrderBySizeThenTightness(t *testing.T) {
 		}
 	}
 	var pairs []analyzer.SimilarPair
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		for j := i + 1; j < 4; j++ {
 			pairs = append(pairs, pair(i, j, 0.70))
 		}

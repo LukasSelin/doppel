@@ -50,7 +50,7 @@ func newHeapDumper() *heapDumper {
 		return nil
 	}
 	d := &heapDumper{prefix: prefix, at: map[string]bool{}}
-	for _, s := range strings.Split(at, ",") {
+	for s := range strings.SplitSeq(at, ",") {
 		if s = strings.TrimSpace(s); s != "" {
 			d.at[s] = true
 		}

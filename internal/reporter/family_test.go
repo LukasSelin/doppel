@@ -79,7 +79,7 @@ func TestPrintNoFamiliesRendersNothing(t *testing.T) {
 
 func TestPrintFamiliesCapsTheList(t *testing.T) {
 	var fams []family.Family
-	for i := 0; i < 8; i++ {
+	for range 8 {
 		fams = append(fams, family.Family{Members: []int{0, 1, 2}, MinEdge: 0.70})
 	}
 	stats := family.Stats{Components: 8, Families: 8, Members: 3}
@@ -153,7 +153,7 @@ func TestPrintFamiliesJSONIsNameKeyed(t *testing.T) {
 func TestFamilyMemberListIsCappedOnlyWhenBounded(t *testing.T) {
 	big := family.Family{MinEdge: 0.70}
 	units := make([]parser.CodeUnit, 0, maxFamilyMembers+4)
-	for i := 0; i < maxFamilyMembers+4; i++ {
+	for i := range maxFamilyMembers + 4 {
 		big.Members = append(big.Members, i)
 		units = append(units, parser.CodeUnit{Name: string(rune('a' + i)), Package: "p", File: "p/x.go", StartLine: i})
 	}

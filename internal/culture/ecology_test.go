@@ -46,7 +46,7 @@ func findAssoc(assocs []Association, kind AssocKind, a, b string) (Association, 
 func TestAssociationPositiveFloor(t *testing.T) {
 	makeCorpus := func(both int) []parser.CodeUnit {
 		var units []parser.CodeUnit
-		for i := 0; i < both; i++ {
+		for i := range both {
 			units = append(units, unit(name("ab", i), "p", "db_access", "retry"))
 		}
 		for i := both; i < 4; i++ {
@@ -88,7 +88,7 @@ func TestAssociationSupportCutoff(t *testing.T) {
 		unit("abA", "p", "caching", "transaction"),
 		unit("abB", "p", "caching", "transaction"),
 	)
-	for i := 0; i < 98; i++ {
+	for i := range 98 {
 		units = append(units, unit(name("f", i%26)+name("g", i/26), "p"))
 	}
 	m := buildOn(t, units, docsWithRole(len(units), "leaf"), DefaultOptions())
@@ -102,7 +102,7 @@ func TestAssociationSupportCutoff(t *testing.T) {
 // two 3-unit tags that never meet → Expected 0.75, silent.
 func TestAssociationNegatives(t *testing.T) {
 	var units []parser.CodeUnit
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		units = append(units, unit(name("a", i), "p", "validation"))
 		units = append(units, unit(name("b", i), "p", "transaction"))
 	}
@@ -116,11 +116,11 @@ func TestAssociationNegatives(t *testing.T) {
 	}
 
 	units = nil
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		units = append(units, unit(name("a", i), "p", "validation"))
 		units = append(units, unit(name("b", i), "p", "transaction"))
 	}
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		units = append(units, unit(name("x", i), "p"))
 	}
 	m = buildOn(t, units, docsWithRole(len(units), "leaf"), DefaultOptions())
@@ -134,11 +134,11 @@ func TestAssociationNegatives(t *testing.T) {
 func TestAssociationTagRole(t *testing.T) {
 	var units []parser.CodeUnit
 	docs := make([]concepter.ConceptDoc, 0, 10)
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		units = append(units, unit(name("t", i), "p", "transaction"))
 		docs = append(docs, concepter.ConceptDoc{Role: "orchestrator"})
 	}
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		units = append(units, unit(name("x", i), "p"))
 		docs = append(docs, concepter.ConceptDoc{Role: "leaf"})
 	}
@@ -162,10 +162,10 @@ func TestAssociationTagCallAndDFCap(t *testing.T) {
 		return u
 	}
 	var units []parser.CodeUnit
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		units = append(units, sqlCaller(name("d", i), "db_access"))
 	}
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		units = append(units, unit(name("x", i), "p"))
 	}
 	// c(tag)=4, c(token)=4, together 4, N=8 → PMI = ln(8·4/16) = ln2.
@@ -190,7 +190,7 @@ func TestAssociationTagCallAndDFCap(t *testing.T) {
 // count structure must come out in name order.
 func TestAssociationTieOrdering(t *testing.T) {
 	var units []parser.CodeUnit
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		units = append(units, unit(name("m", i), "p", "mapping", "validation"))
 		units = append(units, unit(name("c", i), "p", "caching", "retry"))
 	}

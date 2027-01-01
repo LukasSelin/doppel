@@ -853,7 +853,7 @@ func nnDistribution(pairs []analyzer.SimilarPair, total int, threshold float64) 
 		}
 	}
 	scores := make([]float64, 0, total)
-	for i := 0; i < total; i++ {
+	for i := range total {
 		if has[i] {
 			scores = append(scores, best[i])
 		}

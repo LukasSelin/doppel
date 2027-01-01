@@ -72,7 +72,7 @@ func famUnits(n int) []parser.CodeUnit {
 
 func famOf(n int) family.Family {
 	f := family.Family{MinEdge: 0.8}
-	for i := 0; i < n; i++ {
+	for i := range n {
 		f.Members = append(f.Members, i)
 	}
 	return f

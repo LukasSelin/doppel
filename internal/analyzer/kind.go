@@ -3,6 +3,7 @@ package analyzer
 import (
 	"path"
 	"path/filepath"
+	"slices"
 
 	"github.com/LukasSelin/doppel/internal/parser"
 )
@@ -190,7 +191,7 @@ func ClassifyFamily(units []parser.CodeUnit, members []int, minEdge float64) *Ki
 func familyFork(units []parser.CodeUnit, members []int, minEdge float64) *KindNote {
 	var stem string
 	rel := RelationSamePackage
-	for i := 0; i < len(members); i++ {
+	for i := range members {
 		for j := i + 1; j < len(members); j++ {
 			k := Fork(units[members[i]], units[members[j]], minEdge)
 			if k == nil {
@@ -215,7 +216,7 @@ func familyFork(units []parser.CodeUnit, members []int, minEdge float64) *KindNo
 func familyInterfaceImpl(units []parser.CodeUnit, members []int) *KindNote {
 	first := units[members[0]]
 	note := &KindNote{Kind: KindInterfaceImpl, Relation: RelationSamePackage}
-	for i := 0; i < len(members); i++ {
+	for i := range members {
 		for j := i + 1; j < len(members); j++ {
 			k := InterfaceImpl(units[members[i]], units[members[j]])
 			if k == nil {
@@ -269,10 +270,8 @@ func distinct(a, b string) []string {
 }
 
 func appendDistinct(list []string, s string) []string {
-	for _, x := range list {
-		if x == s {
-			return list
-		}
+	if slices.Contains(list, s) {
+		return list
 	}
 	return append(list, s)
 }

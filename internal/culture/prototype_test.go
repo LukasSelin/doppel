@@ -46,7 +46,7 @@ func cloneAlienFixture() ([]parser.CodeUnit, []concepter.ConceptDoc) {
 	}
 	var units []parser.CodeUnit
 	docs := make([]concepter.ConceptDoc, 0, 6)
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		units = append(units, sqlCaller(name("clone", i), "store", flowOf(0, 6), "db_access", "error_wrapping"))
 		docs = append(docs, concepter.ConceptDoc{Role: "leaf"})
 	}
@@ -61,7 +61,7 @@ func TestTypicalityCloneVsAlien(t *testing.T) {
 	units, docs := cloneAlienFixture()
 	m := buildOn(t, units, docs, DefaultOptions())
 
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		typ, ok := m.Typicality(i, "db_access")
 		if !ok || math.Abs(typ-0.8) > 1e-12 {
 			t.Errorf("clone %d typicality = (%v, %v), want exactly 0.8", i, typ, ok)
@@ -140,7 +140,7 @@ func TestPrototypeDistributions(t *testing.T) {
 // co-tags, a co-tag-less member scores (4−1)/(6−1) = 0.6 on that channel.
 func TestTypicalityEmptySetConvention(t *testing.T) {
 	var units []parser.CodeUnit
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		units = append(units, unit(name("bare", i), "p", "retry"))
 	}
 	units = append(units, unit("richA", "p", "retry", "http_call"))
@@ -165,7 +165,7 @@ func TestTypicalityEmptySetConvention(t *testing.T) {
 // Concepts below MinConceptMembers stay silent everywhere.
 func TestSmallConceptSilence(t *testing.T) {
 	var units []parser.CodeUnit
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		units = append(units, unit(name("t", i), "p", "transaction"))
 	}
 	m := buildOn(t, units, docsWithRole(len(units), "leaf"), DefaultOptions())
@@ -188,13 +188,13 @@ func TestSmallConceptSilence(t *testing.T) {
 // the middle-element median.
 func TestTypicalityIdenticalMembersOddMedian(t *testing.T) {
 	var units []parser.CodeUnit
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		u := unit(name("same", i), "p", "caching")
 		u.Fingerprint.Flow = flowOf(0)
 		units = append(units, u)
 	}
 	m := buildOn(t, units, docsWithRole(len(units), "leaf"), DefaultOptions())
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		if typ, ok := m.Typicality(i, "caching"); !ok || typ != 1.0 {
 			t.Errorf("member %d typicality = (%v, %v), want exactly 1.0", i, typ, ok)
 		}

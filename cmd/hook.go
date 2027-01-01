@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -690,10 +691,8 @@ func runHookPreTool(cmd *cobra.Command, args []string) error {
 	if !ok {
 		return emitNothing()
 	}
-	for _, a := range base.Advised {
-		if a == rel {
-			return emitNothing()
-		}
+	if slices.Contains(base.Advised, rel) {
+		return emitNothing()
 	}
 
 	digest := reporter.AdviceDigest(base.Snapshot, rel)

@@ -1,6 +1,9 @@
 package ontology
 
-import "sort"
+import (
+	"slices"
+	"sort"
+)
 
 // Match is one term-to-term pairing chosen by SetRelatedness, with the ancestor
 // that explains it. Reported so the evidence in a report can say why two
@@ -50,12 +53,7 @@ func (o *Ontology) chain(id TermID) []TermID {
 // IsA reports whether child is a descendant of ancestor. A term is not its own
 // ancestor.
 func (o *Ontology) IsA(child, ancestor TermID) bool {
-	for _, id := range o.Ancestors(child) {
-		if id == ancestor {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(o.Ancestors(child), ancestor)
 }
 
 // Depth returns the distance from the root of a term's Kind. The root is 0.
@@ -224,10 +222,7 @@ func (o *Ontology) SetRelatedness(a, b []string) (float64, []Match) {
 		matched = append(matched, Match{A: as[c.i], B: bs[c.j], Score: c.score, LCA: lca})
 	}
 
-	denom := len(as)
-	if len(bs) > denom {
-		denom = len(bs)
-	}
+	denom := max(len(bs), len(as))
 	return sum / float64(denom), matched
 }
 

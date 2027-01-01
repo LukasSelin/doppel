@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"sort"
 )
 
@@ -119,13 +120,13 @@ func (g *Graph) declare(p *Package) {
 		if !ok {
 			continue
 		}
-		for i := 0; i < named.NumMethods(); i++ {
-			g.add(named.Method(i), p, s)
+		for method := range named.Methods() {
+			g.add(method, p, s)
 		}
 		switch u := named.Underlying().(type) {
 		case *types.Interface:
-			for i := 0; i < u.NumExplicitMethods(); i++ {
-				g.add(u.ExplicitMethod(i), p, s)
+			for method := range u.ExplicitMethods() {
+				g.add(method, p, s)
 			}
 		case *types.Struct:
 			g.ownFields(u, s)
@@ -139,8 +140,7 @@ func (g *Graph) declare(p *Package) {
 // ownFields records owner as the owner of st's fields, and of the fields of
 // any struct literal types nested in them.
 func (g *Graph) ownFields(st *types.Struct, owner *Sym) {
-	for i := 0; i < st.NumFields(); i++ {
-		f := st.Field(i)
+	for f := range st.Fields() {
 		g.fieldOwner[f] = owner
 		if inner, ok := f.Type().(*types.Struct); ok {
 			g.ownFields(inner, owner)
@@ -268,10 +268,8 @@ func (g *Graph) use(from *Sym, obj types.Object) {
 }
 
 func (g *Graph) link(u Use) {
-	for _, have := range u.From.Out {
-		if have == u {
-			return
-		}
+	if slices.Contains(u.From.Out, u) {
+		return
 	}
 	u.From.Out = append(u.From.Out, u)
 	u.To.In = append(u.To.In, u)

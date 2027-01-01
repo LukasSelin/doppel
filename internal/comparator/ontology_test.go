@@ -304,7 +304,7 @@ func TestCompareIsDeterministic(t *testing.T) {
 		t.Fatal("fixture produced no graded matches, so it cannot detect ordering bugs")
 	}
 	wantReasons := strings.Join(first.Reasons, "\n")
-	for i := 0; i < 1000; i++ {
+	for i := range 1000 {
 		ev := Compare(a, b)
 		if ev.OverlapScore != first.OverlapScore {
 			t.Fatalf("run %d scored %v, first run scored %v", i, ev.OverlapScore, first.OverlapScore)

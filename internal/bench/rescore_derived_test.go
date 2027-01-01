@@ -77,7 +77,7 @@ func Validate%s(v int) error {
 }
 `, n, strings.ToLower(n))
 	}
-	for i := 0; i < 24; i++ {
+	for i := range 24 {
 		fmt.Fprintf(&b, "\nfunc Filler%02d(x int) int { return alpha%02d(x) + beta%02d(x) }\n", i, i, i)
 	}
 	return b.String()

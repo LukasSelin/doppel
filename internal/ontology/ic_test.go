@@ -118,7 +118,7 @@ func TestNewCorpusICIgnoresNonLeafKeys(t *testing.T) {
 
 func TestNewCorpusICDeterministic(t *testing.T) {
 	first := NewCorpusIC(Default(), toyCounts())
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		again := NewCorpusIC(Default(), toyCounts())
 		for _, term := range Default().TermsOfKind(KindConcept) {
 			if first.Of(term.ID) != again.Of(term.ID) {

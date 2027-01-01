@@ -63,7 +63,7 @@ func extractAudit(t *testing.T, page string) AuditPayload {
 
 // TestAuditPayloadHasNoMaps is the determinism rule every page payload holds.
 func TestAuditPayloadHasNoMaps(t *testing.T) {
-	assertNoMaps(t, reflect.TypeOf(AuditPayload{}), "AuditPayload")
+	assertNoMaps(t, reflect.TypeFor[AuditPayload](), "AuditPayload")
 }
 
 func TestPrintAuditRoundTripsThePayload(t *testing.T) {

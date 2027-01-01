@@ -16,7 +16,7 @@
 // byte-for-byte reproducibility depends on.
 package ontology
 
-import "sort"
+import "slices"
 
 // Version identifies the vocabulary itself, so a change in term IDs or
 // taxonomy shape is nameable in a report or a changelog.
@@ -99,9 +99,7 @@ func New(tables ...[]Term) *Ontology {
 		}
 	}
 	for parent := range o.children {
-		sort.Slice(o.children[parent], func(i, j int) bool {
-			return o.children[parent][i] < o.children[parent][j]
-		})
+		slices.Sort(o.children[parent])
 	}
 	for _, id := range o.order {
 		o.depth[id] = o.computeDepth(id)

@@ -1,6 +1,7 @@
 package lexicon
 
 import (
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -219,12 +220,7 @@ func channelOf(feature string) (channel, name string) {
 // canSeed reports whether a feature may found an emergent concept.
 func canSeed(feature string) bool {
 	channel, _ := channelOf(feature)
-	for _, c := range seedChannels {
-		if c == channel {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(seedChannels, channel)
 }
 
 // Opaque reports whether a feature's name is a hash rather than a term a

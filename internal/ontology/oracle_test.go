@@ -28,11 +28,11 @@ func optimalMatchSum(as, bs []string, pairScore func(a, b string) float64) float
 	for _, b := range bs {
 		next := make([]float64, size)
 		copy(next, dp) // leaving b unmatched is always allowed
-		for mask := 0; mask < size; mask++ {
+		for mask := range size {
 			if dp[mask] == neg {
 				continue
 			}
-			for i := 0; i < m; i++ {
+			for i := range m {
 				if mask&(1<<i) != 0 {
 					continue
 				}
@@ -177,10 +177,7 @@ func TestGreedyMatchingIsOptimalUnderUniformSimilarity(t *testing.T) {
 
 	check := func(as, bs []string) {
 		got, _ := o.SetRelatedness(as, bs)
-		denom := len(as)
-		if len(bs) > denom {
-			denom = len(bs)
-		}
+		denom := max(len(bs), len(as))
 		want := optimalMatchSum(as, bs, pairScore) / float64(denom)
 		if math.Abs(got-want) > 1e-9 {
 			t.Fatalf("SetRelatedness(%v, %v) = %.9f, optimal = %.9f", as, bs, got, want)

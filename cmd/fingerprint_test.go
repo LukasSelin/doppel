@@ -154,9 +154,9 @@ func TestFindUnitPrefersExactQualifiedMatch(t *testing.T) {
 // label reads as want — "depth-3 RANGE" — the way a reader would copy it.
 func labelFromView(t *testing.T, out, want string) string {
 	t.Helper()
-	for _, line := range strings.Split(out, "\n") {
-		if i := strings.Index(line, "  #"); i >= 0 && strings.Contains(line, want) {
-			return strings.TrimSpace(line[i+3:])
+	for line := range strings.SplitSeq(out, "\n") {
+		if _, after, ok := strings.Cut(line, "  #"); ok && strings.Contains(line, want) {
+			return strings.TrimSpace(after)
 		}
 	}
 	t.Fatalf("no %s row in:\n%s", want, out)

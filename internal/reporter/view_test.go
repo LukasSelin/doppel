@@ -95,7 +95,7 @@ pairs no change explains: 1 created, 0 dissolved (retrieval re-ranking)
 		t.Error("evidence lines belong to the full report")
 	}
 
-	for i := 0; i < 12; i++ {
+	for i := range 12 {
 		id.Changes = append(id.Changes, identity.Change{Class: identity.Edited,
 			Old: []identity.Member{mem("e.F", "e.go", i)}, New: []identity.Member{mem("e.F", "e.go", i)}})
 	}

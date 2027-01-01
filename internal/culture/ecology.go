@@ -75,7 +75,7 @@ func buildAssociations(units []parser.CodeUnit, docs []concepter.ConceptDoc,
 		for _, t := range tokens[i] {
 			tokenCount[t]++
 		}
-		for a := 0; a < len(tags); a++ {
+		for a := range tags {
 			for b := a + 1; b < len(tags); b++ {
 				pairTagTag[[2]string{tags[a], tags[b]}]++
 			}

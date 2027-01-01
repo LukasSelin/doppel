@@ -78,19 +78,15 @@ func sweepVariants() []sweepVariant {
 	retrieval("MaxConceptDF 250", "125", func(o *retriever.Options) { o.MaxConceptDF = 125 })
 	retrieval("MaxConceptDF 250", "500", func(o *retriever.Options) { o.MaxConceptDF = 500 })
 	for i, name := range []string{"fp.AST 0.60", "fp.Flow 0.20", "fp.Depth 0.05", "fp.Signature 0.15"} {
-		i := i
 		for _, f := range []float64{0.5, 2} {
-			f := f
 			retrieval(name, fmt.Sprintf("x%g", f), func(o *retriever.Options) { o.Weights = fingerprint.DefaultWeights().Scaled(i, f) })
 		}
 	}
 
 	def := ontology.Default()
 	for _, rel := range def.ScoredRelations() {
-		rel := rel
 		w := def.Weight(rel)
 		for _, f := range []float64{0.5, 2} {
-			f := f
 			vs = append(vs, sweepVariant{fmt.Sprintf("rel.%s %.4g", rel, w), fmt.Sprintf("x%g", f), func(lc *labeledCorpus) Scorecard {
 				// Reweight the run's own vocabulary: its concept leaves are
 				// learned, and Default() does not have them. w is the same

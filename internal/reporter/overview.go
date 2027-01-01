@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -347,10 +348,8 @@ func ParseMapMetric(s string) (MapMetric, error) {
 // Resolve is the zero-value rule in one place: an unset or unknown metric
 // draws the default map rather than an empty one.
 func (m MapMetric) Resolve() MapMetric {
-	for _, k := range MapMetrics() {
-		if m == k {
-			return m
-		}
+	if slices.Contains(MapMetrics(), m) {
+		return m
 	}
 	return DefaultMapMetric
 }

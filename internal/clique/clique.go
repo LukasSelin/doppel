@@ -138,7 +138,7 @@ func Maximal(g Graph, comp []int, budget int) ([][]int, bool) {
 func Components(n int, neighbors func(int) []int) [][]int {
 	seen := make([]bool, n)
 	var out [][]int
-	for v := 0; v < n; v++ {
+	for v := range n {
 		if seen[v] || len(neighbors(v)) == 0 {
 			continue
 		}

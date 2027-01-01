@@ -197,7 +197,7 @@ func (s *labelSide) printOccurrences(w io.Writer, label uint64, indent string, t
 			render = s.src.Renders[o.idx]
 		}
 		if render != "" {
-			for _, line := range strings.Split(render, "\n") {
+			for line := range strings.SplitSeq(render, "\n") {
 				fmt.Fprintf(w, "%s  %s\n", indent, line)
 			}
 		}

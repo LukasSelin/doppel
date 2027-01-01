@@ -39,7 +39,7 @@ func fixture(n int) ([]parser.CodeUnit, []concepter.ConceptDoc) {
 			nodes = 4 // below min-nodes
 		}
 		u.Fingerprint.Nodes = nodes
-		for s := 0; s < 6; s++ {
+		for s := range 6 {
 			u.Fingerprint.Shingles = append(u.Fingerprint.Shingles, uint64(i%7*10+s))
 		}
 		u.Fingerprint.Flow = []int{i % 3, 1}
@@ -157,7 +157,7 @@ func TestRunDeterministic(t *testing.T) {
 	units, docs := fixture(120)
 	o := Options{Rate: 0.01, MaxPairs: 3000, MinNodes: 12, MinNullPairs: 100}
 	first := Run(units, docs, comp(), labelWeights(units), o)
-	for i := 0; i < 25; i++ {
+	for i := range 25 {
 		if again := Run(units, docs, comp(), labelWeights(units), o); again != first {
 			t.Fatalf("run %d differs: %+v vs %+v", i, again, first)
 		}

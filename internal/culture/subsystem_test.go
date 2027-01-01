@@ -50,11 +50,11 @@ func subsystemFixture(bSharesAlien bool) ([]parser.CodeUnit, []concepter.Concept
 	var units []parser.CodeUnit
 	var docs []concepter.ConceptDoc
 	add := func(u parser.CodeUnit, d concepter.ConceptDoc) { units = append(units, u); docs = append(docs, d) }
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		add(clone(name("clone", i), "pkga"))
 	}
 	add(alienLike("alien", "pkga")) // index 5
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		if bSharesAlien {
 			add(alienLike(name("b", i), "pkgb"))
 		} else {
@@ -150,7 +150,7 @@ func TestSubsystemBelowMinIsSilent(t *testing.T) {
 func TestSubsystemDeterminism(t *testing.T) {
 	units, docs := subsystemFixture(true)
 	first := buildOn(t, units, docs, subsystemOpts())
-	for i := 0; i < 25; i++ {
+	for i := range 25 {
 		again := buildOn(t, units, docs, subsystemOpts())
 		if again.Stats() != first.Stats() {
 			t.Fatalf("run %d: stats differ", i)

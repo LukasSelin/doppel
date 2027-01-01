@@ -138,7 +138,7 @@ func TestWeightedCompareIsDeterministic(t *testing.T) {
 		CallerConcepts: parser.Certain("db_access", "validation"), CalleeConcepts: parser.Certain("caching", "mapping")}
 	first := comp.Compare(a, b)
 	want := strings.Join(first.Reasons, "\n")
-	for i := 0; i < 500; i++ {
+	for i := range 500 {
 		ev := comp.Compare(a, b)
 		if ev.OverlapScore != first.OverlapScore || strings.Join(ev.Reasons, "\n") != want {
 			t.Fatalf("run %d diverged", i)

@@ -157,7 +157,7 @@ func TestDiagramLabelsKeepTheirLineBreaks(t *testing.T) {
 func TestOverviewIsDeterministic(t *testing.T) {
 	var first strings.Builder
 	PrintMarkdownOverview(&first, sampleOverview())
-	for i := 0; i < 20; i++ {
+	for i := range 20 {
 		var b strings.Builder
 		PrintMarkdownOverview(&b, sampleOverview())
 		if b.String() != first.String() {
@@ -185,7 +185,7 @@ func TestSortHabitatsPutsTheLeastUniformFirst(t *testing.T) {
 
 func TestSortHabitatsBounds(t *testing.T) {
 	var rows []HabitatRow
-	for i := 0; i < maxOverviewNodes+5; i++ {
+	for i := range maxOverviewNodes + 5 {
 		rows = append(rows, HabitatRow{Package: string(rune('a' + i)), Norm: 0.5})
 	}
 	got, more := SortHabitats(rows)
@@ -230,7 +230,7 @@ func TestBoundTaxonomyKeepsTheLargestLeafPerBranch(t *testing.T) {
 		{ID: "io_operation", Parent: "concept", Abstract: true},
 		{ID: "data_transformation", Parent: "concept", Abstract: true},
 	}
-	for i := 0; i < maxTaxonomyLeaves+4; i++ {
+	for i := range maxTaxonomyLeaves + 4 {
 		nodes = append(nodes, TaxonomyNode{ID: fmt.Sprintf("io%d", i), Parent: "io_operation", Count: i})
 	}
 	nodes = append(nodes, TaxonomyNode{ID: "lonely", Parent: "data_transformation", Count: 1})

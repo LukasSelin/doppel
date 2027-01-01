@@ -62,7 +62,7 @@ func TestImpactDigestLeadsWithAttributableChanges(t *testing.T) {
 // list is capped and the remainder counted rather than printed.
 func TestImpactDigestCapsTheList(t *testing.T) {
 	d := snapshot.Delta{Comparable: true, UnitsAdded: []snapshot.Unit{{Key: "p.New"}}}
-	for i := 0; i < maxImpactListed+4; i++ {
+	for i := range maxImpactListed + 4 {
 		d.PairsAdded = append(d.PairsAdded, snapshot.PairChange{
 			Pair:         snapshot.Pair{A: "p.New", B: string(rune('a'+i)) + ".Other", Score: 0.9},
 			Attributable: true,
@@ -163,7 +163,7 @@ func TestConceptDigestNamesPresentConceptsAndUnusedSeeds(t *testing.T) {
 	// vocabulary left — never learned concepts, which exist only because some
 	// function carries them and so can never be absent.
 	absentLine := ""
-	for _, line := range strings.Split(got, "\n") {
+	for line := range strings.SplitSeq(got, "\n") {
 		if strings.HasPrefix(line, "Kinds of work this corpus shows no practice for") {
 			absentLine = line
 		}
@@ -362,7 +362,7 @@ func TestAgentDigestEmptyFindingsRenderNothing(t *testing.T) {
 // printed drip-fed a backlog three findings per continued turn.
 func TestAgentDigestStatesFactsAndCapsTheList(t *testing.T) {
 	var f []Finding
-	for i := 0; i < maxAgentListed+3; i++ {
+	for i := range maxAgentListed + 3 {
 		f = append(f, Finding{Key: fmt.Sprintf("new:%02d", i), Line: fmt.Sprintf("f%02d <-> other", i)})
 	}
 	got, retired := AgentDigest(f)

@@ -145,7 +145,7 @@ func TestScopedPackagesMultiMatchIsDeterministic(t *testing.T) {
 			t.Fatalf("order %v, want alphabetical alpha,mid,zeta", first)
 		}
 	}
-	for run := 0; run < 5; run++ {
+	for run := range 5 {
 		again := scopedPackages("everything under svc/ needs review", s)
 		for i := range first {
 			if again[i].Package != first[i].Package {

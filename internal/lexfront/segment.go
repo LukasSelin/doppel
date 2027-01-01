@@ -94,7 +94,7 @@ func segment(toks []token, sp Spec) []span {
 	}
 
 	var out []span
-	for i := 0; i < len(toks); i++ {
+	for i := range toks {
 		if toks[i].kind != tokIdent {
 			continue
 		}

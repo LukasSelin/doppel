@@ -140,7 +140,7 @@ func TestSizeCheckTop20(t *testing.T) {
 	const top = 20
 	rows := sizeCheckRows()
 	var blind, dirs []string
-	for _, name := range strings.Split(names, ",") {
+	for name := range strings.SplitSeq(names, ",") {
 		c, ok := Find(name)
 		if !ok || !Present(c) {
 			t.Fatalf("%s is not a fetched ladder rung", name)

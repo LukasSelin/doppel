@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"sort"
 )
 
@@ -84,7 +85,7 @@ func (o *Ontology) Validate() []error {
 		case n == 0:
 			add("axiom 2: kind %s has no root", k)
 		case n > 1:
-			sort.Slice(roots[k], func(i, j int) bool { return roots[k][i] < roots[k][j] })
+			slices.Sort(roots[k])
 			add("axiom 2: kind %s has %d roots: %v", k, n, roots[k])
 		}
 	}

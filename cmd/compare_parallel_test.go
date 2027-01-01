@@ -24,16 +24,14 @@ import (
 func compareAllChan(pairs []analyzer.SimilarPair, docs []concepter.ConceptDoc, comp *comparator.Comparator, workers int) {
 	idx := make(chan int, workers)
 	var wg sync.WaitGroup
-	for w := 0; w < workers; w++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range workers {
+		wg.Go(func() {
 			c := comp.Fork()
 			for i := range idx {
 				ev := c.Compare(docs[pairs[i].AIdx], docs[pairs[i].BIdx])
 				pairs[i].Evidence = &ev
 			}
-		}()
+		})
 	}
 	for i := range pairs {
 		idx <- i
@@ -47,10 +45,8 @@ func compareAllChan(pairs []analyzer.SimilarPair, docs []concepter.ConceptDoc, c
 func compareAllAtomic(pairs []analyzer.SimilarPair, docs []concepter.ConceptDoc, comp *comparator.Comparator, workers, block int) {
 	var next atomic.Int64
 	var wg sync.WaitGroup
-	for w := 0; w < workers; w++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range workers {
+		wg.Go(func() {
 			c := comp.Fork()
 			for {
 				lo := int(next.Add(int64(block))) - block
@@ -62,7 +58,7 @@ func compareAllAtomic(pairs []analyzer.SimilarPair, docs []concepter.ConceptDoc,
 					pairs[i].Evidence = &ev
 				}
 			}
-		}()
+		})
 	}
 	wg.Wait()
 }
@@ -135,7 +131,7 @@ func TestCompareParallelShape(t *testing.T) {
 	// says whether a difference is real.
 	best := func(f func()) float64 {
 		b := math.Inf(1)
-		for r := 0; r < 5; r++ {
+		for range 5 {
 			if d := timeIt(f); d < b {
 				b = d
 			}

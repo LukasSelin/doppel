@@ -114,7 +114,7 @@ func runMovesStage(ctx context.Context, root string, exc parser.Excludes, share 
 // each and sometimes two — leaving out the ones outside the graph.
 func uncleanPackages(warnings string, outside map[string]bool) int {
 	seen := map[string]bool{}
-	for _, line := range strings.Split(warnings, "\n") {
+	for line := range strings.SplitSeq(warnings, "\n") {
 		rest, ok := strings.CutPrefix(line, "warning: ")
 		if !ok {
 			continue

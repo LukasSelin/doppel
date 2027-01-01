@@ -196,7 +196,7 @@ func RareB(cfg string) error {
 	cands, _ := retrieveAll(t, units, opt)
 
 	fmtOnly := []string{"FmtOnlyA", "FmtOnlyB", "FmtOnlyC"}
-	for i := 0; i < len(fmtOnly); i++ {
+	for i := range fmtOnly {
 		for j := i + 1; j < len(fmtOnly); j++ {
 			a, b := unitIndex(t, units, fmtOnly[i]), unitIndex(t, units, fmtOnly[j])
 			if _, ok := findCandidate(cands, a, b); ok {

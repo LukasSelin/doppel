@@ -46,7 +46,7 @@ func samplePayload() Payload {
 // iteration order would make an unchanged tree render different bytes, and a
 // nondeterministic report is a bug in this tool.
 func TestPayloadHasNoMaps(t *testing.T) {
-	assertNoMaps(t, reflect.TypeOf(Payload{}), "Payload")
+	assertNoMaps(t, reflect.TypeFor[Payload](), "Payload")
 }
 
 // assertNoMaps walks a payload type and fails on any map reachable from it.

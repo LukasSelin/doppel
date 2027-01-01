@@ -173,7 +173,7 @@ func f(a, b bool) {
 // hashing, so nothing here may depend on walk or map order.
 func TestWLBagDeterministic(t *testing.T) {
 	first := bagOf(t, srcServe)
-	for i := 0; i < 20; i++ {
+	for i := range 20 {
 		if !sameBag(t, bagOf(t, srcServe), first) {
 			t.Fatalf("run %d differed", i)
 		}
@@ -363,10 +363,7 @@ func TestWLBagLocalityOfInsertion(t *testing.T) {
 // j..wlRounds and each change can both retire and mint a key. Ancestors past
 // wlRounds cannot see the insertion at all.
 func ancestorBudget(depth int) int {
-	reach := depth
-	if reach > wlRounds {
-		reach = wlRounds
-	}
+	reach := min(depth, wlRounds)
 	budget := 0
 	for j := 1; j <= reach; j++ {
 		budget += 2 * (wlRounds + 1 - j)
@@ -615,7 +612,7 @@ func TestDescribeLabel(t *testing.T) {
 // only thing that decides it.
 func TestWLBagMetaDeterministic(t *testing.T) {
 	first := wlBagOf(parseFunc(t, srcSum))
-	for i := 0; i < 20; i++ {
+	for i := range 20 {
 		again := wlBagOf(parseFunc(t, srcSum))
 		if len(again) != len(first) {
 			t.Fatalf("run %d: %d entries, want %d", i, len(again), len(first))

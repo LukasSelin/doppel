@@ -385,7 +385,7 @@ func line(s []string, i int) string {
 // stripProvenance drops the one row that moves with every commit.
 func stripProvenance(b []byte) []byte {
 	var out bytes.Buffer
-	for _, l := range strings.Split(string(b), "\n") {
+	for l := range strings.SplitSeq(string(b), "\n") {
 		if strings.HasPrefix(l, provenanceRow) {
 			continue
 		}
@@ -399,7 +399,7 @@ func stripProvenance(b []byte) []byte {
 // that names a path on the machine that regenerated the file.
 func diagnostics(stderr string) string {
 	var b strings.Builder
-	for _, line := range strings.Split(string(normalizeEOL([]byte(stderr))), "\n") {
+	for line := range strings.SplitSeq(string(normalizeEOL([]byte(stderr))), "\n") {
 		if line == "" || strings.HasPrefix(line, "Markdown report written to") {
 			continue
 		}

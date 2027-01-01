@@ -356,7 +356,7 @@ func TestRelativeToRootRejectsOutsiders(t *testing.T) {
 // continued turns in real sessions.
 func TestLedgerRetiresTheWholeBacklogAtOnce(t *testing.T) {
 	var all []reporter.Finding
-	for i := 0; i < 25; i++ {
+	for i := range 25 {
 		all = append(all, reporter.Finding{Key: fmt.Sprintf("new:%02d", i), Line: fmt.Sprintf("f%02d <-> other", i)})
 	}
 	base := baselineFile{Root: "/repo", Snapshot: snapshot.Snapshot{Schema: snapshot.Schema}}

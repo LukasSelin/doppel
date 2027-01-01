@@ -303,7 +303,7 @@ func Work() {}`,
 		return sb.String()
 	}
 	want := render(BuildCallGraph(units))
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		if got := render(BuildCallGraph(units)); got != want {
 			t.Fatalf("run %d diverged:\n%s\nwant:\n%s", i, got, want)
 		}

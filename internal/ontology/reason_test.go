@@ -227,10 +227,7 @@ func exactRatio(a, b []string) float64 {
 			delete(set, s)
 		}
 	}
-	n := len(as)
-	if len(bs) > n {
-		n = len(bs)
-	}
+	n := max(len(bs), len(as))
 	if n == 0 {
 		return 0
 	}

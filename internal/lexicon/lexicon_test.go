@@ -53,7 +53,7 @@ func %s(%s string) (string, error) {
 	}
 
 	// 12+: filler, each calling names nobody else calls.
-	for i := 0; i < 24; i++ {
+	for i := range 24 {
 		fmt.Fprintf(&b, "\nfunc Filler%02d(x int) int { return alpha%02d(x) + beta%02d(x) }\n", i, i, i)
 	}
 	return b.String()
@@ -142,7 +142,7 @@ func TestSeedsExpandRatherThanDecide(t *testing.T) {
 	// Seed only four of the six store readers, as a lexical rule keyed on
 	// "Load" plus a spelling would: the other two must still be found.
 	seeds := make([][]string, len(units))
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		seeds[i] = []string{"db_access"}
 	}
 	g := concepter.BuildCallGraph(units)
@@ -162,7 +162,7 @@ func TestSeedsExpandRatherThanDecide(t *testing.T) {
 		t.Error("the concept kept the seed's name; the name must state the learned evidence")
 	}
 	assign := m.Assignments()
-	for i := firstStore; i < afterStore; i++ {
+	for i := range afterStore {
 		if !hasConcept(assign[i], seeded.ID) {
 			t.Errorf("%s does the same work as the seeded four but is not a member", units[i].Name)
 		}
@@ -174,7 +174,7 @@ func TestSeedsExpandRatherThanDecide(t *testing.T) {
 // confidence. Map iteration order is the usual way this breaks.
 func TestDeterministic(t *testing.T) {
 	first, _ := build(t, storeCorpus(), nil, testOptions())
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		again, _ := build(t, storeCorpus(), nil, testOptions())
 		if !reflect.DeepEqual(first.Concepts(), again.Concepts()) {
 			t.Fatalf("run %d learned a different vocabulary", i)
@@ -325,7 +325,7 @@ func LoadTerse(ref string) (string, error) {
 
 	// Filler, so the store practice is rare enough in the corpus to be
 	// evidence at all — the reason storeCorpus carries filler too.
-	for i := 0; i < 24; i++ {
+	for i := range 24 {
 		fmt.Fprintf(&b, "\nfunc Filler%02d(x int) int { return alpha%02d(x) + beta%02d(x) }\n", i, i, i)
 	}
 
@@ -513,7 +513,7 @@ func TestCorpusFloorDropsUnfoundedConcepts(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 	seeds := make([][]string, len(units))
-	for i := firstStore; i < afterStore; i++ {
+	for i := range afterStore {
 		seeds[i] = []string{"db_access"}
 	}
 	g := concepter.BuildCallGraph(units)
