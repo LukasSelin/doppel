@@ -98,7 +98,7 @@ func TestDeltaSectionIsSilentWhenNothingHappened(t *testing.T) {
 // silently truncating.
 func TestDeltaSectionIsBounded(t *testing.T) {
 	d := sampleDelta()
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		d.Created = append(d.Created, identity.PairChange{
 			A: "svc.A", B: "svc.B", AClass: identity.Added,
 		})

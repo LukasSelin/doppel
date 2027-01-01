@@ -84,7 +84,7 @@ func TestViewsLadder(t *testing.T) {
 				c.Name, sumShape/float64(measured), sumCorpus/float64(measured), sumFeature/float64(measured),
 				quantile(features, 0.5), quantile(features, 0.9))
 			t.Logf("[%s]   shape\\feature   [0,.25)  [.25,.5)  [.5,.75)  [.75,1]", c.Name)
-			for s := 0; s < 4; s++ {
+			for s := range 4 {
 				t.Logf("[%s]   %-14s %8d %9d %9d %9d", c.Name, binLabel(s), grid[s][0], grid[s][1], grid[s][2], grid[s][3])
 			}
 		}
@@ -239,13 +239,7 @@ func labelsByCorpus(t *testing.T) map[string]LabelsFile {
 }
 
 func bin4(x float64) int {
-	b := int(x * 4)
-	if b > 3 {
-		b = 3
-	}
-	if b < 0 {
-		b = 0
-	}
+	b := max(min(int(x*4), 3), 0)
 	return b
 }
 
@@ -266,10 +260,7 @@ func quantile(sorted []float64, q float64) float64 {
 	if len(sorted) == 0 {
 		return 0
 	}
-	i := int(math.Ceil(q*float64(len(sorted)))) - 1
-	if i < 0 {
-		i = 0
-	}
+	i := max(int(math.Ceil(q*float64(len(sorted))))-1, 0)
 	if i >= len(sorted) {
 		i = len(sorted) - 1
 	}

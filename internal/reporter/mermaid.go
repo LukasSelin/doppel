@@ -2,7 +2,6 @@ package reporter
 
 import (
 	"fmt"
-	"sort"
 	"strings"
 )
 
@@ -83,21 +82,3 @@ func heatClass(v float64) string {
 const mermaidClassDefs = "    classDef good fill:#d7ecd9,color:#1b3d20\n" +
 	"    classDef warn fill:#fbeecb,color:#4a3a12\n" +
 	"    classDef hot fill:#f7d6d6,color:#4a1c1c\n"
-
-// topByCount reduces a keyed count map to the largest n entries, returning them
-// in descending count order with ties broken by key, plus how many were left
-// out. Every diagram in this package is bounded, and every one of them says so.
-func topByCount(counts map[string]int, n int) ([]string, int) {
-	keys := make([]string, 0, len(counts))
-	for k := range counts {
-		keys = append(keys, k)
-	}
-	// Sorted before the count comparison so map order never survives into the
-	// output: the tie-break is the key, and ties are common.
-	sort.Strings(keys)
-	sort.SliceStable(keys, func(i, j int) bool { return counts[keys[i]] > counts[keys[j]] })
-	if n > 0 && len(keys) > n {
-		return keys[:n], len(keys) - n
-	}
-	return keys, 0
-}

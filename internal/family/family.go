@@ -201,7 +201,7 @@ func Build(units []parser.CodeUnit, pairs []analyzer.SimilarPair,
 func completeComponent(units []parser.CodeUnit, g *graph, comp []int,
 	wl *fingerprint.LabelIDF, min float64) int {
 	added := 0
-	for i := 0; i < len(comp); i++ {
+	for i := range comp {
 		for j := i + 1; j < len(comp); j++ {
 			a, b := comp[i], comp[j]
 			if g.has(a, b) {

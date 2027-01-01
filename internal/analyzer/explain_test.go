@@ -184,7 +184,7 @@ func right(ys []int) int {
 `)
 
 	want := Explain(a, b)
-	for i := 0; i < 200; i++ {
+	for i := range 200 {
 		if got := Explain(a, b); got != want {
 			t.Fatalf("run %d: Explain = %q, want %q", i, got, want)
 		}

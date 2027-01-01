@@ -239,13 +239,11 @@ func TestConcurrentVerdictsKeepEveryLabel(t *testing.T) {
 	errs := make([]error, n)
 	var wg sync.WaitGroup
 	for i := range n {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			l := labels.Label{A: fmt.Sprintf("p.A%d", i), B: fmt.Sprintf("p.B%d", i), Class: "merge",
 				Decision: &labels.Decision{Outcome: "deferred", By: "agent", Date: "2026-11-18", Reason: "later"}}
 			_, errs[i] = recordVerdict(path, dir, l)
-		}()
+		})
 	}
 	wg.Wait()
 	for i, err := range errs {

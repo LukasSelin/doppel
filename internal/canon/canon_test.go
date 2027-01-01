@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -40,12 +41,7 @@ func canonOf(t *testing.T, src string) (string, []RuleID) {
 
 // fired reports whether id is in the list.
 func fired(list []RuleID, id RuleID) bool {
-	for _, r := range list {
-		if r == id {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(list, id)
 }
 
 // TestRulesBeforeAfter is one before/after pair per rule: the "before" and

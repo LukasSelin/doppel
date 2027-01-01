@@ -394,7 +394,8 @@ func liftTail(list *[]ast.Stmt, exit token.Token) bool {
 		ifs.Body.List = []ast.Stmt{leave}
 		out := make([]ast.Stmt, 0, n+len(lifted))
 		out = append(out, (*list)...)
-		*list = append(out, lifted...)
+		out = append(out, lifted...)
+		*list = out
 		changed = true
 	}
 }

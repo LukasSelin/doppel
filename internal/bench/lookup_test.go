@@ -48,7 +48,7 @@ func TestLookups(t *testing.T) {
 	if spec == "" {
 		t.Skip("set DOPPEL_BENCH_LOOKUPS=<name>=<older root>=<newer root> to replay struct lookups")
 	}
-	for _, s := range strings.Split(spec, ";") {
+	for s := range strings.SplitSeq(spec, ";") {
 		f := strings.Split(s, "=")
 		if len(f) != 3 {
 			t.Fatalf("%q: want <name>=<older root>=<newer root>", s)

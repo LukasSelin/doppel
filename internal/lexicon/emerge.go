@@ -83,7 +83,7 @@ func emergeConcepts(c *corpus, claimed map[string]bool, stats *Stats, opt Option
 	var out []Concept
 	var founders [][]int
 	var kept [][]int // founding member sets already turned into a concept
-	for a := 0; a < len(cand); a++ {
+	for a := range cand {
 		e := enumerated[a]
 		if e.skipped {
 			continue

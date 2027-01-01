@@ -34,6 +34,7 @@ import (
 	"encoding/hex"
 	"hash/fnv"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 
@@ -630,7 +631,7 @@ func labelDict(units []parser.CodeUnit) []uint64 {
 	for label := range seen {
 		dict = append(dict, label)
 	}
-	sort.Slice(dict, func(i, j int) bool { return dict[i] < dict[j] })
+	slices.Sort(dict)
 	return dict
 }
 

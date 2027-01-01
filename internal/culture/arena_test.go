@@ -24,11 +24,11 @@ func sqlUnit(nm, pkg string, tags ...string) parser.CodeUnit {
 func TestArenaExtinctionOfUnsupportedTag(t *testing.T) {
 	var units []parser.CodeUnit
 	units = append(units, sqlUnit("subject", "p", "db_access", "error_wrapping"))
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		units = append(units, sqlUnit(name("db", i), "p", "db_access"))
 	}
 	units = append(units, unit("otherEW", "p", "error_wrapping"))
-	for i := 0; i < 7; i++ {
+	for i := range 7 {
 		units = append(units, unit(name("f", i), "p"))
 	}
 	m := buildOn(t, units, docsWithRole(len(units), "leaf"), DefaultOptions())
@@ -59,10 +59,10 @@ func TestArenaExtinctionOfUnsupportedTag(t *testing.T) {
 // equilibrium is an exact 0.5/0.5 coalition that converges in one round.
 func TestArenaCoalition(t *testing.T) {
 	var units []parser.CodeUnit
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		units = append(units, unit(name("tx", i), "p", "transaction", "db_access"))
 	}
-	for i := 0; i < 8; i++ {
+	for i := range 8 {
 		units = append(units, unit(name("f", i), "p"))
 	}
 	m := buildOn(t, units, docsWithRole(len(units), "leaf"), DefaultOptions())
@@ -102,10 +102,10 @@ func TestArenaCoalition(t *testing.T) {
 func TestArenaConflictWithInfiniteRepulsionAndInvasion(t *testing.T) {
 	var units []parser.CodeUnit
 	units = append(units, sqlUnit("subject", "p", "validation"))
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		units = append(units, unit(name("v", i), "p", "validation"))
 	}
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		units = append(units, sqlUnit(name("tx", i), "p", "transaction"))
 	}
 	units = append(units, unit("filler", "p"))
@@ -139,7 +139,7 @@ func TestArenaConflictWithInfiniteRepulsionAndInvasion(t *testing.T) {
 // associations, so even a mass-1.0 single candidate is a weak ecosystem.
 func TestArenaWeakPrecedence(t *testing.T) {
 	var units []parser.CodeUnit
-	for i := 0; i < 12; i++ {
+	for i := range 12 {
 		units = append(units, unit(name("c", i), "p", "caching"))
 	}
 	m := buildOn(t, units, docsWithRole(len(units), "leaf"), DefaultOptions())
@@ -162,7 +162,7 @@ func TestArenaWeakPrecedence(t *testing.T) {
 // Untagged units with no matching associations are silent — no state.
 func TestArenaSilence(t *testing.T) {
 	units := []parser.CodeUnit{unit("bare", "p")}
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		units = append(units, unit(name("t", i), "p", "retry"))
 	}
 	m := buildOn(t, units, docsWithRole(len(units), "leaf"), DefaultOptions())
@@ -175,13 +175,13 @@ func TestArenaSilence(t *testing.T) {
 func TestArenaStatsAndDeterminism(t *testing.T) {
 	var units []parser.CodeUnit
 	units = append(units, sqlUnit("subject", "p", "db_access", "error_wrapping"))
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		units = append(units, sqlUnit(name("db", i), "p", "db_access"))
 	}
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		units = append(units, unit(name("tx", i), "p", "transaction", "caching"))
 	}
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		units = append(units, unit(name("f", i), "p"))
 	}
 	docs := docsWithRole(len(units), "leaf")
@@ -205,7 +205,7 @@ func TestArenaStatsAndDeterminism(t *testing.T) {
 		return out
 	}
 	want := snapshot(first)
-	for run := 0; run < 25; run++ {
+	for run := range 25 {
 		if got := snapshot(buildOn(t, units, docs, DefaultOptions())); got != want {
 			t.Fatalf("run %d diverged:\n%s\nvs\n%s", run, got, want)
 		}

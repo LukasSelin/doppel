@@ -34,7 +34,7 @@ func habitatCloneAlienFixture() ([]parser.CodeUnit, []concepter.ConceptDoc) {
 	}
 	var units []parser.CodeUnit
 	docs := make([]concepter.ConceptDoc, 0, 6)
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		units = append(units, sqlCaller(name("clone", i), flowOf(0, 6), "db_access", "error_wrapping"))
 		docs = append(docs, concepter.ConceptDoc{Role: "leaf"})
 	}
@@ -55,7 +55,7 @@ func TestHabitatStrainCloneVsAlien(t *testing.T) {
 	cloneStrain := 0.915 * math.Log(6.0/5.0)
 	alienStrain := 0.83 * math.Log(6.0)
 
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		s, ok := m.HabitatStrain(i)
 		if !ok || math.Abs(s-cloneStrain) > 1e-12 {
 			t.Errorf("clone %d strain = (%v, %v), want %v", i, s, ok, cloneStrain)
@@ -112,7 +112,7 @@ func TestHabitatStrainCloneVsAlien(t *testing.T) {
 // Packages below MinHabitatMembers stay silent everywhere.
 func TestSmallHabitatSilence(t *testing.T) {
 	var units []parser.CodeUnit
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		units = append(units, unit(name("f", i), "tiny", "retry"))
 	}
 	m := buildOn(t, units, docsWithRole(len(units), "leaf"), DefaultOptions())
@@ -143,7 +143,7 @@ func TestSmallHabitatSilence(t *testing.T) {
 func TestUniformHabitatGuard(t *testing.T) {
 	identical := func(n int) []parser.CodeUnit {
 		var units []parser.CodeUnit
-		for i := 0; i < n; i++ {
+		for i := range n {
 			u := unit(name("same", i), "frozen", "caching")
 			u.Fingerprint.Flow = flowOf(0)
 			units = append(units, u)
@@ -153,7 +153,7 @@ func TestUniformHabitatGuard(t *testing.T) {
 
 	units := identical(5)
 	m := buildOn(t, units, docsWithRole(5, "leaf"), DefaultOptions())
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		if s, _ := m.HabitatStrain(i); s != 0 {
 			t.Errorf("uniform member %d strain = %v, want exactly 0", i, s)
 		}
@@ -191,7 +191,7 @@ func TestHabitatStatsSuperlatives(t *testing.T) {
 	var units []parser.CodeUnit
 	var docs []concepter.ConceptDoc
 	addPkg := func(pkg string, withAlien bool) {
-		for i := 0; i < 5; i++ {
+		for i := range 5 {
 			u := unit(name(pkg, i), pkg, "caching")
 			u.Fingerprint.Flow = flowOf(0)
 			units = append(units, u)
@@ -230,7 +230,7 @@ func TestHabitatStatsSuperlatives(t *testing.T) {
 func TestHabitatDeterminism(t *testing.T) {
 	units, docs := habitatCloneAlienFixture()
 	first := buildOn(t, units, docs, DefaultOptions())
-	for run := 0; run < 25; run++ {
+	for run := range 25 {
 		m := buildOn(t, units, docs, DefaultOptions())
 		if m.Stats() != first.Stats() {
 			t.Fatalf("run %d stats diverged", run)

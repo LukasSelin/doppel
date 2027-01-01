@@ -32,10 +32,10 @@ func unit(pkg, name, file string, line, nodes int, patterns ...string) parser.Co
 
 func docFor(role string, callers, callees int) concepter.ConceptDoc {
 	d := concepter.ConceptDoc{Role: role}
-	for i := 0; i < callers; i++ {
+	for range callers {
 		d.Callers = append(d.Callers, "x.Caller")
 	}
-	for i := 0; i < callees; i++ {
+	for range callees {
 		d.ResolvedCallees = append(d.ResolvedCallees, "x.Callee")
 	}
 	return d
@@ -77,7 +77,7 @@ func TestBuildIsDeterministic(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
-	for i := 0; i < 50; i++ {
+	for i := range 50 {
 		got, err := json.Marshal(buildSample())
 		if err != nil {
 			t.Fatalf("marshal %d: %v", i, err)
@@ -103,7 +103,7 @@ func TestSchemaHasNoMaps(t *testing.T) {
 		switch rt.Kind() {
 		case reflect.Map:
 			t.Errorf("%s is a map; the snapshot schema must use sorted slices", path)
-		case reflect.Slice, reflect.Ptr, reflect.Array:
+		case reflect.Slice, reflect.Pointer, reflect.Array:
 			walk(rt.Elem(), path+"[]")
 		case reflect.Struct:
 			for i := 0; i < rt.NumField(); i++ {
@@ -112,8 +112,8 @@ func TestSchemaHasNoMaps(t *testing.T) {
 			}
 		}
 	}
-	walk(reflect.TypeOf(Snapshot{}), "Snapshot")
-	walk(reflect.TypeOf(Delta{}), "Delta")
+	walk(reflect.TypeFor[Snapshot](), "Snapshot")
+	walk(reflect.TypeFor[Delta](), "Delta")
 }
 
 func TestBuildSortsAndCounts(t *testing.T) {
@@ -253,7 +253,7 @@ func TestDigestDetectsBodyChange(t *testing.T) {
 	if Digest(a) == "" {
 		t.Fatal("digest of a real fingerprint must not be empty")
 	}
-	if Digest(a) != Digest(a) {
+	if Digest(a) != Digest(a) { //nolint:staticcheck // two calls must agree
 		t.Error("digest is not stable")
 	}
 	if Digest(a) == Digest(b) {

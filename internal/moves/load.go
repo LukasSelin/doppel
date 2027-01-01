@@ -158,7 +158,7 @@ func goList(ctx context.Context, root string, env []string) ([]listed, error) {
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("go list in %s: %v: %s", root, err, strings.TrimSpace(stderr.String()))
+		return nil, fmt.Errorf("go list in %s: %w: %s", root, err, strings.TrimSpace(stderr.String()))
 	}
 	var out []listed
 	dec := json.NewDecoder(&stdout)

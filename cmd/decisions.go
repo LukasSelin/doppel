@@ -251,12 +251,12 @@ func newDecision(res *Result, p analyzer.SimilarPair, fate string, ro analyzer.R
 }
 
 // writeDecisions renders the log to path and says so on progress.
-func writeDecisions(path string, log decisionsLog, progress io.Writer) error {
+func writeDecisions(path string, log decisionsLog, progress io.Writer) (err error) {
 	f, err := os.Create(path)
 	if err != nil {
 		return fmt.Errorf("create decisions file: %w", err)
 	}
-	defer f.Close()
+	defer closeInto(f, &err)
 	if err := reporter.WriteJSON(f, log); err != nil {
 		return fmt.Errorf("write decisions: %w", err)
 	}

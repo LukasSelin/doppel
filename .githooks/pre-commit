@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# pre-commit hook: gofmt check + go vet
+# pre-commit hook: gofmt check + go vet + golangci-lint on what changed
 
 set -euo pipefail
 
@@ -70,5 +70,16 @@ fi
 
 echo "pre-commit: running go vet..."
 go vet ./...
+
+# Only findings on lines this commit changes: CI lints the whole module, and a
+# commit should not be held up by code it did not touch.
+if [ -n "$STAGED_GO_FILES" ]; then
+    if command -v golangci-lint >/dev/null 2>&1; then
+        echo "pre-commit: running golangci-lint..."
+        golangci-lint run --new-from-rev=HEAD ./...
+    else
+        echo "pre-commit: golangci-lint is not installed, skipping (run: task tools)"
+    fi
+fi
 
 echo "pre-commit: OK"

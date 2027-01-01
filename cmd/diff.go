@@ -159,7 +159,7 @@ func runDiff(cmd *cobra.Command, args []string) error {
 // page's payload is a per-run index and crosses no runs; this one is the
 // timeline's transition read as a review, a sibling of both. See
 // dashboard.AuditPayload.
-func writeDeltaFile(cmd *cobra.Command, paths []string, base, head snapshot.Snapshot, d identity.Delta) error {
+func writeDeltaFile(cmd *cobra.Command, paths []string, base, head snapshot.Snapshot, d identity.Delta) (err error) {
 	if diffOutput == "" {
 		return nil
 	}
@@ -167,7 +167,7 @@ func writeDeltaFile(cmd *cobra.Command, paths []string, base, head snapshot.Snap
 	if err != nil {
 		return fmt.Errorf("create output file: %w", err)
 	}
-	defer f.Close()
+	defer closeInto(f, &err)
 	if strings.EqualFold(filepath.Ext(diffOutput), ".html") {
 		warnReportCaps(cmd.ErrOrStderr(), head.Params)
 		labels := fileLabels(paths)

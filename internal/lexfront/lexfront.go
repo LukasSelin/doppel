@@ -164,7 +164,7 @@ func imports(toks []token, sp Spec) []syntax.Import {
 		order = append(order, local)
 	}
 
-	for i := 0; i < len(toks); i++ {
+	for i := range toks {
 		t := toks[i]
 		if t.kind != tokIdent || !kw[t.text] || !t.nlPrev {
 			continue

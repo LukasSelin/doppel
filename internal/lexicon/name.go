@@ -1,6 +1,7 @@
 package lexicon
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -48,10 +49,7 @@ func uniqueName(features []Feature, taken map[string]bool) string {
 	if len(parts) == 0 {
 		parts = []string{"concept"}
 	}
-	maxWidth := maxNameParts
-	if len(parts) < maxWidth {
-		maxWidth = len(parts)
-	}
+	maxWidth := min(len(parts), maxNameParts)
 	for width := 2; width <= maxWidth; width++ {
 		id := strings.Join(parts[:width], "+")
 		if !taken[id] {
@@ -113,12 +111,7 @@ func nameParts(features []Feature) []string {
 }
 
 func isNameable(channel string) bool {
-	for _, c := range nameableChannels {
-		if c == channel {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(nameableChannels, channel)
 }
 
 // shortName reduces a feature to its label form: the channel prefix goes, an

@@ -1,6 +1,7 @@
 package lexfront
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -27,12 +28,7 @@ func names(f *syntax.File) []string {
 }
 
 func has(ss []string, want string) bool {
-	for _, s := range ss {
-		if s == want {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(ss, want)
 }
 
 // TestPythonClassMethods pins the two defects that made Python nearly

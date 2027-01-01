@@ -1,0 +1,10 @@
+{
+  "go.lintTool": "golangci-lint-v2",
+  "gopls": {
+    "formatting.gofumpt": false,
+    "ui.diagnostic.staticcheck": true
+  },
+  "[go]": {
+    "editor.formatOnSave": true
+  }
+}

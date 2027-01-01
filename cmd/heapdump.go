@@ -50,7 +50,7 @@ func newHeapDumper() *heapDumper {
 		return nil
 	}
 	d := &heapDumper{prefix: prefix, at: map[string]bool{}}
-	for _, s := range strings.Split(at, ",") {
+	for s := range strings.SplitSeq(at, ",") {
 		if s = strings.TrimSpace(s); s != "" {
 			d.at[s] = true
 		}
@@ -72,9 +72,10 @@ func (d *heapDumper) dump(stage string, w io.Writer) {
 		fmt.Fprintf(w, "  heap: %v\n", err)
 		return
 	}
-	defer f.Close()
 	runtime.GC()
-	if err := pprof.WriteHeapProfile(f); err != nil {
+	err = pprof.WriteHeapProfile(f)
+	closeInto(f, &err)
+	if err != nil {
 		fmt.Fprintf(w, "  heap: %v\n", err)
 		return
 	}

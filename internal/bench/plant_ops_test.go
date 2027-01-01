@@ -361,8 +361,8 @@ func renameBound(m *mutation, keep func(decl ast.Node) bool) bool {
 		return true
 	})
 	lo, hi := m.fd.Pos(), m.fd.End()
-	renamed := make(map[*ast.Object]string)
-	var order []*ast.Object
+	renamed := make(map[*ast.Object]string) //nolint:staticcheck // one function's own locals, which the parser does resolve
+	var order []*ast.Object                 //nolint:staticcheck // as above
 	ast.Inspect(m.fd, func(n ast.Node) bool {
 		id, ok := n.(*ast.Ident)
 		if !ok || id.Obj == nil || id.Obj.Kind != ast.Var || keys[id] || id.Name == "_" {
@@ -1034,7 +1034,7 @@ func opDropStmt(m *mutation) bool {
 	}
 	s := sites[k]
 	list := *s.sl.list
-	*s.sl.list = append(list[:s.idx:s.idx], list[s.idx+1:]...)
+	*s.sl.list = append(list[:s.idx:s.idx], list[s.idx+1:]...) //nolint:gocritic // the capped prefix forces a copy
 	return true
 }
 

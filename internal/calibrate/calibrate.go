@@ -361,13 +361,7 @@ func Quantile(sorted []float64, q float64) float64 {
 	if n == 0 {
 		return 0
 	}
-	r := int(math.Ceil(q * float64(n)))
-	if r < 1 {
-		r = 1
-	}
-	if r > n {
-		r = n
-	}
+	r := min(max(int(math.Ceil(q*float64(n))), 1), n)
 	return sorted[r-1]
 }
 

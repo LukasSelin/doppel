@@ -509,7 +509,7 @@ func measurePlants(t *testing.T, h *plantHost, opt plantOptions) plantResult {
 	// donor has callers — wired.
 	nr := min(opt.ReportDonors, len(donors))
 	perDonor = make([][]*plant, nr)
-	for di := 0; di < nr; di++ {
+	for di := range nr {
 		d := donors[di]
 		var picked []plantVariant
 		pick := func(cands []plantVariant) {

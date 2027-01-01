@@ -179,7 +179,7 @@ func Retrieve(units []parser.CodeUnit, g *concepter.Graph,
 
 	shapes := buildShapeIndex(units, opt)
 	calls := buildCallIndex(units, g, opt)
-	concepts := buildConceptIndex(units, onto, scorer, opt)
+	concepts := buildConceptIndex(units, onto, scorer)
 
 	admitted := make(map[pairKey]*admission)
 	admit := func(pairs []pairKey, channel string) int {
@@ -263,7 +263,7 @@ func NewProber(units []parser.CodeUnit, g *concepter.Graph,
 		sim:      newSimCache(units, wl, opt.weights()),
 		shapes:   buildShapeIndex(units, opt),
 		calls:    buildCallIndex(units, g, opt),
-		concepts: buildConceptIndex(units, onto, scorer, opt),
+		concepts: buildConceptIndex(units, onto, scorer),
 	}
 }
 

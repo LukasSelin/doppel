@@ -182,7 +182,7 @@ func TestDeltaRenderingIsDeterministic(t *testing.T) {
 	head := withPairs(corpus(t, map[string]string{"svc.go": deltaSrcNew}),
 		snapshot.Pair{A: "svc.Describe", B: "svc.Sum", Score: 0.4, Explain: "differs by one extra if"})
 
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		d1, err := Since(old, head, Options{})
 		if err != nil {
 			t.Fatal(err)

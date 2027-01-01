@@ -308,10 +308,7 @@ func (c *Comparator) Compare(a, b concepter.ConceptDoc) StructuralEvidence {
 
 // overlapRatio returns |shared| / max(|a|, |b|), or 0 if both are empty.
 func overlapRatio(a, b, shared []string) float64 {
-	m := len(a)
-	if len(b) > m {
-		m = len(b)
-	}
+	m := max(len(b), len(a))
 	if m == 0 {
 		return 0
 	}

@@ -231,7 +231,7 @@ func TestSharedFeaturesPreferLegibleOverOpaque(t *testing.T) {
 // A concept keeps its strongest MaxVocabularyFeatures features, and says so.
 func TestVocabularyIsBounded(t *testing.T) {
 	var feats []WeightedFeature
-	for i := 0; i < MaxVocabularyFeatures+10; i++ {
+	for i := range MaxVocabularyFeatures + 10 {
 		feats = append(feats, WeightedFeature{Name: fmt.Sprintf("f%04d", i), Weight: float64(i + 1)})
 	}
 	v := NewVocabulary([]VocabularyEntry{{ID: "big", Features: feats}, {ID: "small", Features: feats[:3]}})

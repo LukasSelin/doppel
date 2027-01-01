@@ -1,0 +1,41 @@
+# Run with `task lint`. The version is pinned in Taskfile.yml and ci.yml: bump
+# the two together, or a check passes locally and fails in CI.
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - errorlint
+    - gocritic
+    - govet
+    - ineffassign
+    - modernize
+    - staticcheck
+    - unparam
+    - unused
+  settings:
+    errcheck:
+      # Reports are written with Fprintf throughout; a failed write to stdout
+      # has nowhere better to be reported.
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+    staticcheck:
+      # QF checks are editor suggestions about style, not findings.
+      checks: ["all", "-QF*", "-ST*"]
+  exclusions:
+    rules:
+      # Test cleanup: a file that is already gone is the wanted state.
+      - path: _test\.go
+        linters: [errcheck]
+        source: os\.Remove
+      # Test helpers keep a parameter or result that today's callers don't vary.
+      - path: _test\.go
+        linters: [unparam]
+
+issues:
+  # The defaults hide repeats past 3, which makes a clean-up look finished.
+  max-issues-per-linter: 0
+  max-same-issues: 0

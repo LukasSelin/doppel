@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"slices"
 	"sort"
 	"strings"
 
@@ -159,15 +160,12 @@ func (s TagSignals) AnySelector(wanted ...string) bool {
 // matched exactly — "tx" matches tx.Commit but not mtx.Lock or ctx.Done.
 func (s TagSignals) AnyReceiver(wanted ...string) bool {
 	for _, sel := range s.Selectors {
-		dot := strings.IndexByte(sel, '.')
-		if dot < 0 {
+		recv, _, ok := strings.Cut(sel, ".")
+		if !ok {
 			continue
 		}
-		recv := sel[:dot]
-		for _, w := range wanted {
-			if recv == w {
-				return true
-			}
+		if slices.Contains(wanted, recv) {
+			return true
 		}
 	}
 	return false
@@ -177,12 +175,9 @@ func (s TagSignals) AnyReceiver(wanted ...string) bool {
 // (which is how a plain call's name arrives), equals one of the wanted names.
 func (s TagSignals) AnyMethod(wanted ...string) bool {
 	for _, sel := range s.Selectors {
-		if dot := strings.IndexByte(sel, '.'); dot >= 0 {
-			method := sel[dot+1:]
-			for _, w := range wanted {
-				if method == w {
-					return true
-				}
+		if _, method, ok := strings.Cut(sel, "."); ok {
+			if slices.Contains(wanted, method) {
+				return true
 			}
 		}
 	}
@@ -209,10 +204,8 @@ func (s TagSignals) AnyIdent(fragments ...string) bool {
 
 func anyEqual(haystack, wanted []string) bool {
 	for _, h := range haystack {
-		for _, w := range wanted {
-			if h == w {
-				return true
-			}
+		if slices.Contains(wanted, h) {
+			return true
 		}
 	}
 	return false

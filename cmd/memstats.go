@@ -128,10 +128,11 @@ func (m *memRecorder) flush() {
 		fmt.Fprintf(m.w, "  memstats: %v\n", err)
 		return
 	}
-	defer f.Close()
 	enc := json.NewEncoder(f)
 	enc.SetIndent("", "  ")
-	if err := enc.Encode(m.recs); err != nil {
+	err = enc.Encode(m.recs)
+	closeInto(f, &err)
+	if err != nil {
 		fmt.Fprintf(m.w, "  memstats: %v\n", err)
 	}
 }

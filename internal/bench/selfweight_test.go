@@ -55,7 +55,7 @@ func TestSelfWeight(t *testing.T) {
 		fisher := make(map[ontology.TermID]float64)
 		entropy := make(map[ontology.TermID]float64)
 		var fSum, eSum float64
-		for s := 0; s < comparator.SignalCount; s++ {
+		for s := range comparator.SignalCount {
 			mc, vc := meanVar(cand, s)
 			mn, vn := meanVar(null, s)
 			f := (mc - mn) * (mc - mn) / (vc + vn + 1e-9)

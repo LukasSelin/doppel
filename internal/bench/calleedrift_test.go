@@ -527,10 +527,7 @@ func (d *driftCorpus) callerSplit(t *testing.T, name string) {
 			}
 		}
 		na, nb := len(ca), len(cb)
-		mn := na
-		if nb < mn {
-			mn = nb
-		}
+		mn := min(nb, na)
 		rows = append(rows, split{
 			p: p, na: na, nb: nb, both: both,
 			minority: float64(mn) / float64(na+nb),

@@ -123,7 +123,7 @@ func init() {
 	rootCmd.AddCommand(analyzeCmd)
 }
 
-func runAnalyze(cmd *cobra.Command, args []string) error {
+func runAnalyze(cmd *cobra.Command, args []string) (err error) {
 	p := Params{
 		Threshold:  threshold,
 		TopN:       topN,
@@ -229,7 +229,7 @@ func runAnalyze(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return fmt.Errorf("create output file: %w", err)
 		}
-		defer f.Close()
+		defer closeInto(f, &err)
 		// The extension picks the format. HTML is deliberately not a --format
 		// value: --format selects what goes to stdout, and a page of markup on
 		// stdout helps nobody — the file is the only place it makes sense.

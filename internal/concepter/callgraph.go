@@ -2,6 +2,7 @@ package concepter
 
 import (
 	"path"
+	"slices"
 	"sort"
 	"strings"
 
@@ -36,8 +37,8 @@ func QualifiedName(u parser.CodeUnit) string {
 
 // KeyPackage returns the package half of a qualified name.
 func KeyPackage(qualified string) string {
-	if i := strings.IndexByte(qualified, '.'); i >= 0 {
-		return qualified[:i]
+	if pkg, _, ok := strings.Cut(qualified, "."); ok {
+		return pkg
 	}
 	return ""
 }
@@ -105,8 +106,7 @@ func newResolver(units []parser.CodeUnit) *resolver {
 // needs a name coincidence and costs one edge; the cure for all of them is
 // go/types, which is out of proportion for this tool.
 func (r *resolver) resolve(caller parser.CodeUnit, callee string) (string, bool) {
-	if dot := strings.IndexByte(callee, '.'); dot >= 0 {
-		recv, sel := callee[:dot], callee[dot+1:]
+	if recv, sel, ok := strings.Cut(callee, "."); ok {
 		if refPath, ok := caller.Signals.RefPath(recv); ok {
 			qn, ok := r.functions[path.Base(refPath)+"."+sel]
 			return qn, ok
@@ -203,10 +203,8 @@ func (g *Graph) Neighborhood(qualified string) []string {
 }
 
 func appendUnique(slice []string, s string) []string {
-	for _, v := range slice {
-		if v == s {
-			return slice
-		}
+	if slices.Contains(slice, s) {
+		return slice
 	}
 	return append(slice, s)
 }

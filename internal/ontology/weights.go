@@ -98,7 +98,7 @@ func WithWeightsOver(base *Ontology, overrides map[TermID]float64) (*Ontology, e
 
 	o := New(terms)
 	if errs := o.Validate(); len(errs) > 0 {
-		return nil, fmt.Errorf("ontology: reweighted vocabulary fails validation: %v", errs[0])
+		return nil, fmt.Errorf("ontology: reweighted vocabulary fails validation: %w", errs[0])
 	}
 	return o, nil
 }

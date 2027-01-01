@@ -251,7 +251,7 @@ func TestFitWeights(t *testing.T) {
 	// Log-normal perturbations around the incumbent: multiplicative, so no
 	// weight can go negative and small weights explore proportionally.
 	const restarts = 60
-	for i := 0; i < restarts; i++ {
+	for i := range restarts {
 		cand := make([]float64, len(best))
 		for j := range cand {
 			cand[j] = best[j] * math.Exp(0.35*rng.NormFloat64())
@@ -265,7 +265,7 @@ func TestFitWeights(t *testing.T) {
 
 	// Coordinate descent: halve and double each coordinate until a full sweep
 	// finds nothing.
-	for sweep := 0; sweep < 5; sweep++ {
+	for sweep := range 5 {
 		improved := false
 		for j := range best {
 			for _, scale := range []float64{0.5, 2.0} {

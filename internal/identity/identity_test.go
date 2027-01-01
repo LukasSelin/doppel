@@ -2,6 +2,7 @@ package identity
 
 import (
 	"bytes"
+	"maps"
 	"strings"
 	"testing"
 
@@ -246,9 +247,7 @@ func sides(t *testing.T, oldSrc, newSrc map[string]string) (snapshot.Snapshot, s
 	t.Helper()
 	withBallast := func(m map[string]string) map[string]string {
 		out := map[string]string{"ballast/ballast.go": ballast}
-		for k, v := range m {
-			out[k] = v
-		}
+		maps.Copy(out, m)
 		return out
 	}
 	return corpus(t, withBallast(oldSrc)), corpus(t, withBallast(newSrc))

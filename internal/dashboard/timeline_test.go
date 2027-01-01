@@ -72,7 +72,7 @@ func sampleTimeline() TimelinePayload {
 // second payload, for the same reason: map iteration order would make an
 // unchanged series render different bytes.
 func TestTimelinePayloadHasNoMaps(t *testing.T) {
-	assertNoMaps(t, reflect.TypeOf(TimelinePayload{}), "TimelinePayload")
+	assertNoMaps(t, reflect.TypeFor[TimelinePayload](), "TimelinePayload")
 }
 
 func renderTimeline(t *testing.T, p TimelinePayload) string {

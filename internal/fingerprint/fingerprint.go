@@ -47,6 +47,7 @@ package fingerprint
 import (
 	"hash/fnv"
 	"math"
+	"slices"
 	"sort"
 
 	"github.com/LukasSelin/doppel/internal/syntax"
@@ -390,10 +391,7 @@ func walk(body *syntax.Node) (tokens []string, flow, depth []int, nodes int) {
 	nesting := 0
 	var nests []bool
 	enter := func() {
-		b := nesting
-		if b > depthBuckets-1 {
-			b = depthBuckets - 1
-		}
+		b := min(nesting, depthBuckets-1)
 		depth[b]++
 	}
 	syntax.Inspect(body, func(n *syntax.Node) bool {
@@ -525,10 +523,7 @@ func shingle(tokens []string) []uint64 {
 	if len(tokens) == 0 {
 		return nil
 	}
-	k := shingleK
-	if len(tokens) < k {
-		k = len(tokens)
-	}
+	k := min(len(tokens), shingleK)
 	seen := make(map[uint64]struct{}, len(tokens))
 	for i := 0; i+k <= len(tokens); i++ {
 		seen[hashWindow(tokens[i:i+k])] = struct{}{}
@@ -537,7 +532,7 @@ func shingle(tokens []string) []uint64 {
 	for h := range seen {
 		out = append(out, h)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	slices.Sort(out)
 	return out
 }
 

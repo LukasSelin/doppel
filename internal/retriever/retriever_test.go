@@ -90,7 +90,7 @@ func unitIndex(t *testing.T, units []parser.CodeUnit, name string) int {
 func TestPerFunctionRetrievalIsNotStarvedByClusters(t *testing.T) {
 	var cluster strings.Builder
 	cluster.WriteString("package clusterpkg\n")
-	for i := 0; i < 8; i++ {
+	for i := range 8 {
 		fmt.Fprintf(&cluster, `
 func Clone%d(xs []int) int {
 	total := 0
@@ -189,7 +189,7 @@ func GammaWalk(zs []int) int {
 	opt.MinNodes = 8
 
 	first, firstStats := retrieveAll(t, units, opt)
-	for i := 0; i < 25; i++ {
+	for i := range 25 {
 		cands, stats := retrieveAll(t, units, opt)
 		if !reflect.DeepEqual(cands, first) || stats != firstStats {
 			t.Fatalf("run %d diverged from first run", i)

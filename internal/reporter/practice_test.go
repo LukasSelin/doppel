@@ -213,7 +213,7 @@ func TestEmptyPracticeRendersNothing(t *testing.T) {
 func TestPracticeIsDeterministic(t *testing.T) {
 	var first strings.Builder
 	PrintMarkdownPractice(&first, samplePractice())
-	for i := 0; i < 20; i++ {
+	for i := range 20 {
 		var b strings.Builder
 		PrintMarkdownPractice(&b, samplePractice())
 		if b.String() != first.String() {

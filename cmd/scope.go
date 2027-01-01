@@ -59,7 +59,7 @@ type mention struct {
 // when they mean a place in the tree.
 func pathMentions(prompt string) []mention {
 	var out []mention
-	for _, raw := range strings.Fields(typedText(prompt)) {
+	for raw := range strings.FieldsSeq(typedText(prompt)) {
 		tok := trimMention(raw)
 		if !strings.ContainsAny(tok, "/\\") || strings.Contains(tok, "://") {
 			continue

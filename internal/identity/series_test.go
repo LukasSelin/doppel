@@ -282,7 +282,7 @@ func TestChainIsDeterministic(t *testing.T) {
 	v2 := corpus(t, map[string]string{"a.go": srcV2})
 	v3 := corpus(t, map[string]string{"a.go": srcV3Alpha, "b.go": srcV3Beta})
 
-	for i := 0; i < 8; i++ {
+	for range 8 {
 		a := chain(t, v1, v2, v3)
 		b := chain(t, v1, v2, v3)
 		if len(a.Tracks) != len(b.Tracks) {

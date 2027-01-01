@@ -1,6 +1,7 @@
 package analyzer
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/LukasSelin/doppel/internal/parser"
@@ -168,7 +169,7 @@ func TestClassifyFamily(t *testing.T) {
 		t.Errorf("evalCall family: %+v", k)
 	}
 	// A family whose members fork on different stems is not one fork.
-	mixed := append(units, method("t", "tpl/t/d.go", "*state", "renderOld", "()"), method("t", "tpl/t/e.go", "*state", "render", "()"))
+	mixed := append(slices.Clone(units), method("t", "tpl/t/d.go", "*state", "renderOld", "()"), method("t", "tpl/t/e.go", "*state", "render", "()"))
 	if k := ClassifyFamily(mixed, []int{6, 7, 9, 10}, 0.8); k != nil {
 		t.Errorf("mixed stems labeled %+v, want nil", k)
 	}

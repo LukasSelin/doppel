@@ -457,7 +457,7 @@ func TestWeightedSetRelatednessDeterministic(t *testing.T) {
 		return strings.Join(parts, ";")
 	}
 	want := render(firstMatches)
-	for i := 0; i < 1000; i++ {
+	for i := range 1000 {
 		score, matches := s.SetRelatedness(a, b)
 		if score != firstScore || render(matches) != want {
 			t.Fatalf("run %d diverged: %v %q vs %v %q", i, score, render(matches), firstScore, want)

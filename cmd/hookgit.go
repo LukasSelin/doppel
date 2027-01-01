@@ -95,7 +95,7 @@ func gitMainWorktree(root string) (main, prefix string, ok bool) {
 		return "", "", false
 	}
 	first, _, _ := strings.Cut(list, "\n\n")
-	for _, line := range strings.Split(first, "\n") {
+	for line := range strings.SplitSeq(first, "\n") {
 		if line == "bare" {
 			return "", "", false
 		}
@@ -155,7 +155,7 @@ func baseMoved(root, from, to string, since time.Time) (moved, ok bool) {
 		return false, false
 	}
 	me, _ := gitOutput(root, "config", "user.email")
-	for _, line := range strings.Split(log, "\n") {
+	for line := range strings.SplitSeq(log, "\n") {
 		if line == "" {
 			continue
 		}

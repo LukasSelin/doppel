@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -347,10 +348,8 @@ func ParseMapMetric(s string) (MapMetric, error) {
 // Resolve is the zero-value rule in one place: an unset or unknown metric
 // draws the default map rather than an empty one.
 func (m MapMetric) Resolve() MapMetric {
-	for _, k := range MapMetrics() {
-		if m == k {
-			return m
-		}
+	if slices.Contains(MapMetrics(), m) {
+		return m
 	}
 	return DefaultMapMetric
 }
@@ -814,8 +813,8 @@ func BoundTaxonomy(nodes []TaxonomyNode) ([]TaxonomyNode, int) {
 	keep := make(map[string]bool)
 	dropped := 0
 	for _, leaves := range byParent {
-		// Count first, then ID: the same "largest, ties by name" rule
-		// topByCount applies, and no map order survives it.
+		// Count first, then ID: largest, ties by name, so no map order
+		// survives it.
 		sort.SliceStable(leaves, func(i, j int) bool {
 			if leaves[i].Count != leaves[j].Count {
 				return leaves[i].Count > leaves[j].Count

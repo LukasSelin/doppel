@@ -26,7 +26,7 @@ func TestConsNoBody(t *testing.T) {
 // the same order, since Cons walks in one fixed post-order and never sorts.
 func TestConsDeterministic(t *testing.T) {
 	first := consOf(t, srcServe)
-	for i := 0; i < 20; i++ {
+	for i := range 20 {
 		got := consOf(t, srcServe)
 		if len(got) != len(first) {
 			t.Fatalf("run %d: %d hashes, want %d", i, len(got), len(first))

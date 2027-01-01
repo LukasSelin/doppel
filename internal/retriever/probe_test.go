@@ -1,6 +1,7 @@
 package retriever
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/LukasSelin/doppel/internal/concepter"
@@ -134,7 +135,7 @@ func TestProbeIsDeterministic(t *testing.T) {
 	opt.MinNodes = 1
 
 	first, _ := Probe(units, 0, g, onto, ic, labelWeights(units), opt)
-	for run := 0; run < 5; run++ {
+	for run := range 5 {
 		again, _ := Probe(units, 0, g, onto, ic, labelWeights(units), opt)
 		if len(again) != len(first) {
 			t.Fatalf("run %d: %d candidates, first run had %d", run, len(again), len(first))
@@ -158,7 +159,7 @@ func TestProberReuseMatchesIndependentProbes(t *testing.T) {
 
 	prober := NewProber(units, g, onto, ic, wl, opt)
 	// Reverse order, so a later probe reads memo entries an earlier one wrote.
-	for i := len(units) - 1; i >= 0; i-- {
+	for i := range slices.Backward(units) {
 		shared, sharedStats := prober.Probe(i)
 		alone, aloneStats := Probe(units, i, g, onto, ic, wl, opt)
 		if sharedStats != aloneStats {

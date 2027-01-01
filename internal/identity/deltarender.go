@@ -69,7 +69,7 @@ func PairLines(p PairChange) []string {
 //
 // The unattributed wording matters: the reader must never be left to assume
 // their edit caused a pair to appear when retrieval's bounded top-K moved it.
-// It is the same claim snapshot's attributionTag makes, said in the classes
+// It is the same claim snapshot's Attributable bit makes, said in the classes
 // this package can name.
 func CauseLine(p PairChange) string {
 	causes := p.Causes()

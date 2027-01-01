@@ -2,7 +2,6 @@ package reporter
 
 import (
 	"fmt"
-	"io"
 	"sort"
 	"strings"
 
@@ -182,60 +181,6 @@ func scoreboard(d snapshot.Delta) []string {
 	return out
 }
 
-// PrintImpact writes the full delta as text, for someone who wants the detail
-// the digest omits.
-func PrintImpact(w io.Writer, d snapshot.Delta) {
-	fmt.Fprintf(w, "\nDoppel Impact Report\n")
-	fmt.Fprintf(w, "====================\n")
-	if !d.Comparable {
-		fmt.Fprintf(w, "Not comparable: %s\n", d.Reason)
-		return
-	}
-	fmt.Fprintf(w, "Functions: %d -> %d  |  Candidate pairs: %d -> %d  |  Merge-worthy: %d -> %d\n\n",
-		d.FunctionsBefore, d.FunctionsAfter, d.PairsBefore, d.PairsAfter, d.MergeBefore, d.MergeAfter)
-
-	section(w, "Functions added", unitLines(d.UnitsAdded))
-	section(w, "Functions removed", unitLines(d.UnitsRemoved))
-	section(w, "Bodies changed", unitLines(d.BodiesChanged))
-	section(w, "Pairs added", pairChangeLines(d.PairsAdded))
-	section(w, "Pairs removed", pairChangeLines(d.PairsRemoved))
-
-	var drift []string
-	for _, dr := range d.Drift {
-		drift = append(drift, fmt.Sprintf("%s <-> %s  %.4f -> %.4f%s",
-			dr.A, dr.B, dr.ScoreBefore, dr.ScoreAfter, attributionTag(dr.Attributable)))
-	}
-	section(w, "Shape-score drift", drift)
-}
-
-func section(w io.Writer, title string, lines []string) {
-	if len(lines) == 0 {
-		return
-	}
-	fmt.Fprintf(w, "%s (%d)\n", title, len(lines))
-	for _, l := range lines {
-		fmt.Fprintf(w, "  %s\n", l)
-	}
-	fmt.Fprintln(w)
-}
-
-func unitLines(units []snapshot.Unit) []string {
-	out := make([]string, 0, len(units))
-	for _, u := range units {
-		out = append(out, fmt.Sprintf("%s  %s:%d", u.Key, u.File, u.Line))
-	}
-	return out
-}
-
-func pairChangeLines(pairs []snapshot.PairChange) []string {
-	out := make([]string, 0, len(pairs))
-	for _, p := range pairs {
-		out = append(out, fmt.Sprintf("%s <-> %s  shape %.4f  overlap %.4f%s%s",
-			p.A, p.B, p.Score, p.Overlap, mergeTag(p.MergeWorthy), attributionTag(p.Attributable)))
-	}
-	return out
-}
-
 func mergeTag(worthy bool) string {
 	if worthy {
 		return "  (merge-worthy)"
@@ -252,15 +197,6 @@ func kindTag(kind string) string {
 		return ""
 	}
 	return "  [" + kind + "]"
-}
-
-// attributionTag marks the changes no edit in this session explains, so a
-// reader is never left to assume their work caused corpus churn.
-func attributionTag(attributable bool) string {
-	if attributable {
-		return ""
-	}
-	return "  [not attributable to an edited function]"
 }
 
 func head[T any](s []T, n int) []T {

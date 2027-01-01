@@ -58,7 +58,7 @@ func Filler(m map[string]int) string {
 func TestTrophicLowForUbiquitousPatternTwins(t *testing.T) {
 	var b strings.Builder
 	b.WriteString("package fix\n\nimport \"fmt\"\n")
-	for i := 0; i < 8; i++ {
+	for i := range 8 {
 		fmt.Fprintf(&b, `
 type T%d struct {
 	msg  string
@@ -236,7 +236,7 @@ func TestSharedChainsCapAndDeterminism(t *testing.T) {
 			t.Errorf("ChainTopN=1 but pair (%d,%d) carries %d chains", c.AIdx, c.BIdx, len(c.Chains))
 		}
 	}
-	for i := 0; i < 25; i++ {
+	for i := range 25 {
 		cands, stats := retrieveAll(t, units, opt)
 		if !reflect.DeepEqual(cands, first) || stats != firstStats {
 			t.Fatalf("run %d diverged", i)

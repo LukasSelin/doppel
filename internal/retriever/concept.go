@@ -1,6 +1,7 @@
 package retriever
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/LukasSelin/doppel/internal/concepter"
@@ -39,7 +40,7 @@ type conceptIndex struct {
 }
 
 func buildConceptIndex(units []parser.CodeUnit, onto *ontology.Ontology,
-	scorer *ontology.Scorer, opt Options) *conceptIndex {
+	scorer *ontology.Scorer) *conceptIndex {
 
 	x := &conceptIndex{
 		scorer:   scorer,
@@ -73,7 +74,7 @@ func buildConceptIndex(units []parser.CodeUnit, onto *ontology.Ontology,
 		for id := range seen {
 			terms = append(terms, id)
 		}
-		sort.Slice(terms, func(a, b int) bool { return terms[a] < terms[b] })
+		slices.Sort(terms)
 		x.expanded[i] = terms
 		for _, id := range terms {
 			x.postings[id] = append(x.postings[id], i)

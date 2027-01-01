@@ -31,7 +31,7 @@ type labeledSpec struct {
 func parseLabeledSpecs(t *testing.T, spec string) []labeledSpec {
 	t.Helper()
 	var out []labeledSpec
-	for _, item := range strings.Split(spec, ";") {
+	for item := range strings.SplitSeq(spec, ";") {
 		parts := strings.Split(item, "=")
 		if len(parts) < 2 || len(parts) > 3 {
 			t.Fatalf("bad entry %q: want <corpus>=<labels>[=<family-min>]", item)
